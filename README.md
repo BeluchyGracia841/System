@@ -53,3 +53,12 @@ Les écrans s'écrivent en français : le texte français sert de clé dans `src
 
 Pas de déficit calorique avant 18 ans, en cas de grossesse ou de trouble alimentaire. Jamais sous le métabolisme de base. Plan doux sans avis médical quand il est demandé. Aucune pénalité ne touche à la nourriture. L'app ne remplace pas un médecin.
 - L'avatar ne parle jamais de poids, et ne pousse jamais quelqu'un qui signale une douleur, une maladie ou qui va mal.
+
+## Instructeurs, Forge et route d'un an
+
+- Deux instructeurs originaux, dessinés et écrits pour cette app : **Sévrin, le Passeur** (donjons) et **Brakka, maître de la Forge**. Ils alternent chaque jour.
+- L'instructeur du jour annonce les missions à la connexion, parle avant et après chaque séance, puis donne le rendez-vous suivant.
+- **La Forge** : tous les trois jours, trois séries pour dépasser son propre record. Fermée sans accord médical.
+- **Feu intérieur** : la série de jours donne jusqu'à 10 % d'XP en plus.
+- **Route d'un an** : 12 chapitres, un tous les 30 jours. Les maîtres ne sourient qu'au bout, après un an et tous les objectifs remplis.
+- Les reproches portent sur l'effort, jamais sur le corps. Une personne qui s'arrête par douleur n'est pas grondée.

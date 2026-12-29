@@ -52,9 +52,9 @@ export function PhotoInput({ label, onPhoto, preview, disabled }: { label: strin
 
 const getMe = () => { const s = get(); return [s.avatar, s.level] }
 /** Personnage 3D rendu en image, aux proportions données. */
-export function Body({ color, shape, look, crest, sex, bust, front = true, label, className = '', pose, wear }: { pose?: string; wear?: { gear?: number; skin?: string; hair?: string; style?: HairStyle; glow?: number }; color: string; shape?: Shape; look?: 'hunter' | 'shadow' | 'boss'; crest?: number; sex?: Sex; bust?: boolean; front?: boolean; label: string; className?: string }) {
-  const [src, set] = useState<string>(), key = JSON.stringify([color, shape, look, crest, sex, bust, front, pose, wear, getMe()])
-  useEffect(() => { let on = true; const id = setTimeout(() => import('../three/stage').then((m) => on && set(m.portrait({ accent: color, shape, look, crest, bust, front, pose, ...wear, ...(sex ? { sex } : {}) }))).catch(() => {}), 20); return () => { on = false; clearTimeout(id) } }, [key]) // eslint-disable-line
+export function Body({ color, shape, look, crest, sex, bust, front = true, label, className = '', pose, wear, face }: { pose?: string; face?: boolean; wear?: { gear?: number; skin?: string; hair?: string; style?: HairStyle; glow?: number; sex?: Sex; shape?: Shape; top?: string; low?: string; smile?: number; mark?: number }; color: string; shape?: Shape; look?: 'hunter' | 'shadow' | 'boss'; crest?: number; sex?: Sex; bust?: boolean; front?: boolean; label: string; className?: string }) {
+  const [src, set] = useState<string>(), key = JSON.stringify([color, shape, look, crest, sex, bust, front, pose, wear, face, getMe()])
+  useEffect(() => { let on = true; const id = setTimeout(() => import('../three/stage').then((m) => on && set(m.portrait({ accent: color, shape, look, crest, bust, front, pose, face, ...wear, ...(sex ? { sex } : {}) }))).catch(() => {}), 20); return () => { on = false; clearTimeout(id) } }, [key]) // eslint-disable-line
   return <span className={`body ${bust ? 'bust' : ''} ${className}`}>{src && <img src={src} alt={label} />}</span>
 }
 export function ThemePicker() {

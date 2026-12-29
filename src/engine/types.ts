@@ -28,7 +28,7 @@ export interface Meal {
 export interface Day {
   date: string; status: 'open' | 'complete' | 'failed' | 'excused'
   quests: Quest[]; workout: Block[]; workoutName: string; meals: Meal[]
-  gate?: string; urgent?: { from: number; to: number; done: boolean; block: Block }
+  gate?: string; forge?: string; urgent?: { from: number; to: number; done: boolean; block: Block }
   xp: number; walkStart?: number; excuse?: string; feedback?: string; mood?: number; note?: string
 }
 export interface Eval {
@@ -36,7 +36,8 @@ export interface Eval {
   pushups?: number; squats?: number; plank?: number
   adherence?: number; grade?: 'S' | 'A' | 'B' | 'C'; verdict?: string; notes?: string[]; reward?: number
 }
-export interface SysMsg { id: number; tone: 'info' | 'reward' | 'penalty' | 'level' | 'awaken' | 'avatar'; title: string; lines: string[] }
+export interface SysMsg { id: number; tone: 'info' | 'reward' | 'penalty' | 'level' | 'awaken' | 'avatar' | 'mentor' | 'toast' | 'finale'; who?: MentorId; title: string; lines: string[] }
+export type MentorId = 'sevrin' | 'brakka'
 export interface Letter { date: string; due: string; text: string; read?: boolean }
 export interface State {
   v: 1; demo: boolean; offset: number; profile: Profile | null; start: string
@@ -47,4 +48,5 @@ export interface State {
   points: number; keys: number; keyProg: number; shadows: string[]; job?: string; sound: boolean
   voice: boolean; msgs: SysMsg[]; lastExport?: string
   avatar: Avatar; talks: number; feats: string[]; breaths: number; letters: Letter[]; lastWeek?: string
+  met?: string; road: number; forge: { wins: number; last?: string; best: Record<string, number> }
 }

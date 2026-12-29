@@ -6,6 +6,8 @@ import { diff, fmt } from '../engine/dates'
 import { dayDone, evalDue, excuse, nextEval, questDone, rebuildToday } from '../engine/quests'
 import { workoutMinutes } from '../engine/training'
 import { isBad, moodOf, shapeOf, talk } from '../engine/avatar'
+import { mentorOf, orderOf, MENTORS } from '../engine/mentors'
+import Mentor, { Road } from '../ui/Mentor'
 import Talk from '../ui/Talk'
 import type { Quest, State } from '../engine/types'
 import { today, update } from '../lib/store'
@@ -44,6 +46,7 @@ export default function Today({ s, onSession, onUrgent, onTab }: { s: State; onS
   const hr = new Date().getHours(), ug = open && d.urgent && !d.urgent.done && hr >= d.urgent.from && hr < d.urgent.to ? d.urgent : undefined, lock = gateLock(s, t), boss = nextBoss(s, t).boss
   const late = open && d.status === 'open' && hr >= 20, bad = isBad(s, t)
   const whisper = useMemo(() => (bad ? talk('missed', s, t).slice(0, 3) : late ? talk('late', s, t) : null), [bad, late, t]) // eslint-disable-line
+  const who = mentorOf(s, t), todo = d.quests.find((q) => q.mandatory && !questDone(q))
   const man = d.quests.filter((q) => q.mandatory), done = man.filter(questDone).length, limited = isLimited(p)
   const w = Number(kg.replace(',', '.'))
   return <div className="cols">
@@ -56,6 +59,7 @@ export default function Today({ s, onSession, onUrgent, onTab }: { s: State; onS
       {evalDue(s, t) && <Panel tone="gold" title="Bilan du mois exigé"><p>30 jours sont passés. Présente-toi : poids, mesures, photo.</p><button className="btn" onClick={() => onTab('evolution')}>Passer le bilan</button></Panel>}
       {whisper && <Panel title="Ton avatar te parle"><Talk s={s} lines={whisper} auto={false} /></Panel>}
       {ug && <Panel tone="urgent" title="Quête urgente" side={<b>+40 XP</b>}><p>{m('{0} : {1} séries de {2}. La porte se ferme à {3} h.', EX[ug.block.ex].name, ug.block.sets, ug.block.time ? `${ug.block.reps} s` : ug.block.reps, ug.to)}</p><button className="btn" onClick={onUrgent}>Répondre à l’appel</button></Panel>}
+      {open && <Mentor who={who} auto={false} lines={todo ? [orderOf(todo)] : [m('Rendez-vous demain avec {0}.', MENTORS[who === 'brakka' ? 'sevrin' : 'brakka'].name)]} />}
       <Panel title="Quêtes du jour" side={<b>{done} / {man.length}</b>}>
         <ul className="quests">{d.quests.map((q) => <li key={q.id} className={`${q.kind === 'penalty' ? 'pen' : ''} ${questDone(q) ? 'done' : ''}`}>
           <div className="q-t"><b>{q.title}</b>{!q.mandatory && <i>bonus</i>}<span className="xp">+{q.xp} XP</span></div>
@@ -69,6 +73,7 @@ export default function Today({ s, onSession, onUrgent, onTab }: { s: State; onS
     </div>
     <div className="col">
       <button className={`gate-card ${lock ? 'shut' : ''}`} style={{ '--g': boss.color } as React.CSSProperties} onClick={() => onTab('donjon')}><Body bust front={false} look="boss" crest={boss.crest} sex={boss.sex} color={boss.color} label="" /><span><small>{gateName(boss)}</small><b>{boss.name}</b><small>{lock === 'done' ? 'Porte déjà franchie' : lock ? 'Porte fermée' : 'Porte ouverte'}</small></span></button>
+      <Road s={s} />
       {open && <Panel title="Chrono de marche"><p>{d.walkStart ? 'Le chrono continue même écran éteint.' : 'Lance-le en partant, arrête-le au retour. Les minutes vont dans ta quête.'}</p><button className={`btn ${d.walkStart ? '' : 'ghost'}`} onClick={walk}>{d.walkStart ? <><span>Arrêter</span> · <WalkTimer start={d.walkStart} /></> : 'Démarrer la marche'}</button></Panel>}
       {limited && <Panel tone="warn" title="Avis médical en attente"><p>Ton plan reste doux tant qu’un médecin n’a pas donné son accord. Prends ce rendez-vous cette semaine.</p><button className="btn ghost" onClick={() => update((x) => { x.profile!.medicalOk = true; rebuildToday(x, t) })}>J’ai l’accord du médecin</button></Panel>}
       <Panel title="Prochain bilan"><p className="big-n">{Math.max(0, diff(t, nextEval(s)))} <small>jours</small></p><p>{isGentle(p) ? 'Régularité et performance.' : 'Photo, poids, mesures et tests. Pas de progrès, pas de coffre.'}</p></Panel>

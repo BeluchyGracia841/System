@@ -4,6 +4,7 @@ import { buildMeals } from './nutrition'
 import { buildRecovery, buildWorkout, weekOf } from './training'
 import { BOSSES, hasSkill, keyGoal, makeUrgent, mult, nextBoss, type Boss } from './game'
 import { FORMS, formOf, talk } from './avatar'
+import { verdict } from './mentors'
 import { m } from '../i18n'
 import type { Day, Profile, Quest, State, StatKey, SysMsg } from './types'
 
@@ -60,14 +61,18 @@ export const dayDone = (d: Day) => d.quests.filter((q) => q.mandatory).every(que
 /** Verse l'XP des quêtes terminées et le bonus de journée parfaite. */
 export function settle(s: State, d: Day) {
   if (d.status === 'excused' || d.status === 'failed') return
+  let said = false
   for (const q of d.quests) if (questDone(q) && !q.paid) {
+    said ||= q.id !== 'training'
     q.paid = true; d.xp += q.xp; s.gold += 2; gainXp(s, q.xp, q.stat)
   }
+  if (said && !(d.status === 'open' && dayDone(d))) verdict(s, d.date, false)
   if (d.status === 'open' && dayDone(d)) {
     d.status = 'complete'; s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak)
     const bonus = 40 + Math.min(30, s.streak * 2)
     d.xp += bonus; s.gold += 10; gainXp(s, bonus, 'volonte')
     say(s, 'reward', 'Journée validée', m('+{0} XP, +10 or', bonus), m('Série : {0} j. Demain, même exigence.', s.streak))
+    verdict(s, d.date, true)
     if (++s.keyProg >= keyGoal(s)) { s.keyProg = 0; s.keys++; say(s, 'reward', 'Clé de donjon obtenue', 'Une porte s’est ouverte près de toi.', 'Entre quand tu es prêt.') }
     if (s.streak === 7) { unlock(s, 'Sept portes'); s.freeMeal++; say(s, 'reward', 'Titre débloqué : Sept portes', '7 jours sans faillir.', '+1 repas libre') }
     if (s.streak === 30) { unlock(s, 'Volonté de fer'); s.restPass++; say(s, 'reward', 'Titre débloqué : Volonté de fer', '30 jours sans faillir.', '+1 passe de repos') }
@@ -128,7 +133,7 @@ export function rebuildToday(s: State, today: string) {
   if (old.quests.find((q) => q.id === 'training')?.paid) { n.workout = old.workout; n.workoutName = old.workoutName }
   n.meals = n.meals.map((m) => { const o = old.meals.find((x) => x.id === m.id); return o?.done ? o : m })
   const mq = n.quests.find((q) => q.id === 'meals')!; mq.cur = n.meals.filter((m) => m.done).length
-  n.xp = old.xp; n.mood = old.mood; n.note = old.note; n.gate = old.gate; if (old.urgent) n.urgent = old.urgent; n.walkStart = old.walkStart; s.days[today] = n
+  n.xp = old.xp; n.mood = old.mood; n.note = old.note; n.gate = old.gate; n.forge = old.forge; if (old.urgent) n.urgent = old.urgent; n.walkStart = old.walkStart; s.days[today] = n
 }
 export const bmiNow = (s: State) => bmi(currentWeight(s), s.profile!.height)
 

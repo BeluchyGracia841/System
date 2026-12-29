@@ -138,7 +138,7 @@ body{background:radial-gradient(120% 70% at 50% -10%,var(--sky) 0,transparent 60
 /* fenêtres animées */
 .modal{overflow:visible}.modal[open]{animation:sysopen .42s cubic-bezier(.2,.8,.2,1)}@keyframes sysopen{0%{opacity:0;transform:scale(.7,.02)}45%{opacity:1;transform:scale(1,.02)}}.modal.sys h2{text-shadow:0 0 22px var(--sys)}
 .modal.level::after{content:'';position:absolute;inset:-60%;z-index:-1;background:repeating-conic-gradient(color-mix(in srgb,var(--gold) 26%,transparent) 0 5deg,transparent 5deg 17deg);-webkit-mask:radial-gradient(circle,#000 10%,transparent 62%);mask:radial-gradient(circle,#000 10%,transparent 62%);animation:spin 24s linear infinite;pointer-events:none}
-@media(max-width:899px){.tabs a[href='#arsenal']{display:none}}
+@media(max-width:899px){.tabs a:is([href='#arsenal'],[href='#forge']){display:none}}
 @media(max-width:480px){.hero h1{font-size:1.4rem}.st-fig{height:270px}.jobs{grid-template-columns:1fr}.jobs button{grid-template-columns:84px 1fr;text-align:left;align-items:center}.jobs .body{grid-row:1/3}.stats li{grid-template-columns:20px 78px 1fr 34px 44px}.goal .body{grid-row:1/3;max-width:60px}}
 @media(prefers-reduced-motion:reduce){.foe em{opacity:0}}
 
@@ -161,3 +161,15 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;c
 @media(max-width:899px){.tabs{grid-template-columns:repeat(6,1fr)}.tabs a{font-size:.72rem;min-width:0}.tabs a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 @media(max-width:480px){.talk{grid-template-columns:76px 1fr;gap:.7rem}.talk.solo{grid-template-columns:1fr}.top{gap:.6rem}}
 @media(prefers-reduced-motion:reduce){.breath i{transition:transform 4s linear!important}}
+
+/* ===== v4 : instructeurs et Forge ===== */
+.mentor{display:grid;grid-template-columns:112px 1fr;gap:.9rem;align-items:start;text-align:left}.mentor>.body{border:1px solid color-mix(in srgb,var(--sys) 55%,transparent);background:radial-gradient(circle at 50% 60%,color-mix(in srgb,var(--sys) 42%,#0a1220),#05080f)}.mentor .bubble{min-height:112px}.mentor.big{grid-template-columns:1fr;justify-items:center}.mentor.big>.body{width:min(62vw,230px)}.mentor.big .bubble{width:100%;min-height:0}
+.toast{position:fixed!important;z-index:15!important;left:1rem;right:1rem;bottom:calc(84px + env(safe-area-inset-bottom));max-width:480px;margin:auto;padding:.7rem;background:var(--pan);border:1px solid var(--line);box-shadow:0 8px 30px #0006;animation:fade .3s;cursor:pointer}.toast .mentor{grid-template-columns:84px 1fr;gap:.6rem}.toast .bubble{border:0;background:none;padding:0 2.4rem 0 0;min-height:84px}
+.spaces{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:1rem}.spaces a{display:grid;text-align:center;padding:.55rem;min-height:52px;background:var(--btn);box-shadow:inset 0 0 0 1px var(--edge2)}.spaces a[aria-current]{box-shadow:inset 0 0 0 2px var(--sys)}.spaces b{font-family:var(--d)}
+.laws,.road-g{display:grid;gap:.5rem}.laws li{display:grid;padding:.6rem .75rem;border-left:3px solid var(--edge2);color:var(--mut)}.laws .on{border-color:var(--sys);color:var(--ink)}.laws span{color:var(--mut);font-size:.92rem}
+.road-h{display:grid;grid-template-columns:72px 1fr;gap:.8rem;align-items:center}.road-h>div{display:grid}.road-h .body{background:#0a1220}.road-g li{display:grid;grid-template-columns:1fr auto;gap:.25rem}.road-g .bar{grid-column:1/-1}.road{display:grid}.road li{display:grid;grid-template-columns:30px 1fr auto;gap:.6rem;align-items:center;padding:.4rem 0;border-top:1px solid var(--line);color:var(--mut)}.road i{font:700 .9rem var(--d);width:26px;height:26px;display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--edge2)}.road .on i{background:var(--sys);color:var(--on)}.road .now{color:var(--ink)}.road .now i{box-shadow:inset 0 0 0 2px var(--sys)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}.duo figure{display:grid;gap:.3rem;justify-items:center}.duo .body{background:radial-gradient(circle,#4a3a12,#0a0a10)}
+@media(max-width:899px){.tabs .near{color:var(--sys);box-shadow:inset 0 2px var(--sys)}}
+@media(min-width:900px){.toast{left:auto;right:1.5rem;bottom:1.5rem;width:460px}}
+@media(max-width:480px){.mentor{grid-template-columns:88px 1fr;gap:.7rem}}
+.app>dialog.modal{position:fixed;inset:0;height:fit-content;z-index:auto}

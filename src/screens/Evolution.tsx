@@ -9,6 +9,7 @@ import { putPhoto } from '../lib/photos'
 import { today, update } from '../lib/store'
 import { analyseBody } from '../lib/vision'
 import { auraColor, Field, Panel, Photo, PhotoInput, Body } from '../ui/kit'
+import { Road } from '../ui/Mentor'
 import WeightChart from '../ui/WeightChart'
 
 function EvalForm({ s }: { s: State }) {
@@ -54,6 +55,7 @@ export default function Evolution({ s }: { s: State }) {
       </article>)}</Panel>
     </div>
     <div className="col">
+      <Road s={s} full />
       <Panel title="Régularité" side={<b>{closed.length ? Math.round((ok / closed.length) * 100) : 0} %</b>}><Calendar s={s} /></Panel>
       <Panel title="Performance">{(['pushups', 'squats', 'plank'] as const).some((k) => l[k] != null) ? <dl className="kv">{([['pushups', 'Pompes', ''], ['squats', 'Squats en 1 min', ''], ['plank', 'Planche', ' s']] as const).map(([k, n, u]) => <div key={k}><dt>{n}</dt><dd>{first[k] ?? '–'}{u} → {l[k] ?? '–'}{u}</dd></div>)}</dl> : <p>Aucun test enregistré. Fais-les au prochain bilan.</p>}</Panel>
       {!evalDue(s, t) && <Panel title="Prochain bilan"><p className="big-n">{Math.max(0, diff(t, nextEval(s)))} <small>jours</small></p><p>{fmt(nextEval(s))}</p><p>{gentle ? 'Tests de performance, photo facultative.' : 'Photo, poids, tour de taille et tests.'}</p></Panel>}

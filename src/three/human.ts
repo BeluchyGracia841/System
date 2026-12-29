@@ -7,7 +7,7 @@ import type { HairStyle, Sex, Shape } from '../engine/types'
  * en maillage lisse (surface nets), puis déformé par un squelette. Rendu dessiné, façon anime.
  */
 export type Look = 'hunter' | 'shadow' | 'boss'
-export interface HumanOpts { accent: string; muscles?: Muscle[]; sex?: Sex; shape?: Shape; look?: Look; crest?: number; fist?: boolean; gear?: number; glow?: number; skin?: string; hair?: string; style?: HairStyle; bare?: boolean }
+export interface HumanOpts { accent: string; muscles?: Muscle[]; sex?: Sex; shape?: Shape; look?: Look; crest?: number; fist?: boolean; gear?: number; glow?: number; skin?: string; hair?: string; style?: HairStyle; bare?: boolean; top?: string; low?: string; smile?: number; mark?: number }
 type F3 = (x: number, y: number, z: number) => number
 
 const { sqrt, abs, min, max } = Math
@@ -257,9 +257,11 @@ const FACE = `
   float eye = (1. - smoothstep(.9, 1.06, length(e / vec2(.0172, e.y > 0. ? .0088 : .0068)))) * fr;
   float iris = 1. - smoothstep(.0068, .0078, length(vec2(e.x + .001, e.y - .0004)));
   float lash = fr * (1. - smoothstep(.0014, .0026, abs(e.y - (.0088 * sqrt(max(0., 1. - pow(e.x / .0185, 2.))))))) * step(abs(e.x), .0185);
-  vec2 bq = vec2(ax - .034, vP.y - .0285 - (ax - .034) * .24); float brow = fr * (1. - smoothstep(.75, 1.1, length(bq / vec2(.0195, .0031))));
-  float mouth = step(.06, vP.z) * (1. - smoothstep(.0009, .0019, abs(vP.y + .0475 - ax * .06))) * (1. - smoothstep(.013, .017, ax));
+  vec2 bq = vec2(ax - .034, vP.y - .0285 - (ax - .034) * .24); float brow = fr * (1. - smoothstep(.75, 1.1, length((bq + vec2(0., min(0., uSmile) * (ax - .034) * .3 + min(0., uSmile) * -.002)) / vec2(.0195, .0031))));
+  float mouth = step(.06, vP.z) * (1. - smoothstep(.0009, .0019, abs(vP.y + .0475 + max(0., uSmile) * .003 - ax * .06 - uSmile * ax * ax * 26.))) * (1. - smoothstep(.013 + max(0., uSmile) * .007, .017 + max(0., uSmile) * .007, ax));
   col = mix(col, col * vec3(.72, .5, .5), mouth); col = mix(col, uHair * .8, brow);
+  float paint = uMark > 1.5 ? step(abs(vP.x - .0315), .0022) * step(-.034, vP.y) * step(vP.y, .058) * fr : uMark > .5 ? step(abs(vP.y + .012 + ax * .12), .0042) * step(.016, ax) * step(.03, vP.z) + step(abs(vP.x), .0045) * step(.036, vP.y) * step(.05, vP.z) : 0.;
+  col = mix(col, uAcc * .85, clamp(paint, 0., 1.)); glow += uAcc * clamp(paint, 0., 1.) * .15;
   col = mix(col, vec3(.93, .95, 1.), eye); col = mix(col, uAcc * .55, eye * iris); col = mix(col, vec3(.02), eye * (1. - smoothstep(.0026, .0034, length(vec2(e.x + .001, e.y - .0004)))));
   col = mix(col, vec3(.04, .04, .07), lash); glow += uAcc * eye * iris * uEye; if (uEye > 1.) { col = mix(col, uAcc, eye); glow += uAcc * eye; }`
 const BODY = `
@@ -283,7 +285,7 @@ export function makeHuman(o: HumanOpts) {
   const sex = o.sex ?? 'h', look = o.look ?? 'hunter', pal = PAL[look], shape = o.shape ?? BASE[sex], gear = look === 'hunter' ? min(5, max(0, o.gear ?? 2)) : 2, N = GEAR[min(5, gear + 1)], g0 = GEAR[gear], gl = o.glow ?? 0, G = { ...g0, trim: g0.trim + (N.trim - g0.trim) * gl * .7, eye: g0.eye + (N.eye - g0.eye) * gl * .7 }, mine = look === 'hunter', trash: { dispose(): void }[] = []
   const acc = new T.Color(o.accent), has = (m: Muscle) => (o.muscles?.includes(m) ? 1 : 0)
   const uni = {
-    uAcc: { value: acc }, uSkin: { value: new T.Color(mine ? o.skin ?? pal.skin : pal.skin) }, uTop: { value: new T.Color(mine ? G.top : pal.top) }, uLow: { value: new T.Color(mine ? G.low : pal.low) }, uHair: { value: new T.Color(mine ? o.hair ?? pal.hair : pal.hair) }, uGear: { value: mine ? gear : 0 }, uTrim: { value: mine ? G.trim : 1 }, uPulse: { value: .35 }, uEye: { value: mine ? G.eye : 2.5 }, uRim: { value: look === 'shadow' ? 1.5 : look === 'boss' ? .9 : .16 + .13 * G.trim },
+    uAcc: { value: acc }, uSkin: { value: new T.Color(mine ? o.skin ?? pal.skin : pal.skin) }, uTop: { value: new T.Color(mine ? o.top ?? G.top : pal.top) }, uLow: { value: new T.Color(mine ? o.low ?? G.low : pal.low) }, uHair: { value: new T.Color(mine ? o.hair ?? pal.hair : pal.hair) }, uSmile: { value: o.smile ?? 0 }, uMark: { value: o.mark ?? 0 }, uGear: { value: mine ? gear : 0 }, uTrim: { value: mine ? G.trim : 1 }, uPulse: { value: .35 }, uEye: { value: mine ? G.eye : 2.5 }, uRim: { value: look === 'shadow' ? 1.5 : look === 'boss' ? .9 : .16 + .13 * G.trim },
     uM1: { value: new T.Vector4(has('quadriceps'), has('fessiers'), has('ischios'), has('mollets')) }, uM2: { value: new T.Vector4(has('pectoraux'), has('dos'), has('epaules'), has('bras')) }, uM3: { value: has('abdos') },
   }
   const mat = (kind: string, paint: string, side: T.Side = T.FrontSide) => {
@@ -293,7 +295,7 @@ export function makeHuman(o: HumanOpts) {
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, uni)
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vP;${kind === 'cape' ? 'attribute float edge; varying float vE;' : ''}${body ? 'attribute vec4 m1; attribute vec4 m2; attribute float m3; varying vec4 vM1; varying vec4 vM2; varying float vM3;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvP = position;${kind === 'cape' ? 'vE = edge;' : ''}${body ? 'vM1 = m1; vM2 = m2; vM3 = m3;' : ''}`)
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vP;${kind === 'cape' ? 'varying float vE;' : ''}${body ? 'varying vec4 vM1; varying vec4 vM2; varying float vM3;' : ''} uniform vec3 uAcc, uSkin, uTop, uLow, uHair; uniform vec4 uM1, uM2; uniform float uM3, uPulse, uEye, uRim, uGear, uTrim; vec3 glow;`)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vP;${kind === 'cape' ? 'varying float vE;' : ''}${body ? 'varying vec4 vM1; varying vec4 vM2; varying float vM3;' : ''} uniform vec3 uAcc, uSkin, uTop, uLow, uHair; uniform vec4 uM1, uM2; uniform float uM3, uPulse, uEye, uRim, uGear, uTrim, uSmile, uMark; vec3 glow;`)
         .replace('#include <color_fragment>', `vec3 col = uSkin; glow = vec3(0.); ${paint}\n diffuseColor.rgb = col;`)
         .replace('#include <emissivemap_fragment>', `float rim = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 2.6); totalEmissiveRadiance += glow + uAcc * smoothstep(.32, .5, rim) * uRim;`)
     }

@@ -1,6 +1,7 @@
 import { m } from '../i18n'
 import { isBlocked, isLimited } from './body'
 import { hash } from './dates'
+import { heatOf } from './mentors'
 import { choose, weekOf } from './training'
 import type { Block, Sex, State, StatKey } from './types'
 
@@ -44,6 +45,7 @@ export const JOB_LEVEL = 10
 export function mult(s: State, stat?: StatKey) {
   if (!stat) return 1
   let x = 1 + s.shadows.filter((b) => BOSS[b]?.stat === stat).length * (hasSkill(s, 'domaine') ? .04 : .02)
+  x += heatOf(s.streak).xp / 100
   if (stat === 'endurance' && hasSkill(s, 'pas')) x += .1
   if (stat === 'vitalite' && hasSkill(s, 'feu')) x += .1
   if (stat === 'force' && hasSkill(s, 'fer')) x += .15
@@ -63,7 +65,7 @@ export function gateLock(s: State, today: string): GateLock {
   const d = s.days[today]
   if (isLimited(s.profile!) || isBlocked(s.profile!)) return 'limited'
   if (!d || d.status === 'excused' || d.status === 'failed') return 'rest'
-  if (d.gate) return 'done'
+  if (d.gate || d.forge) return 'done'
   return s.keys > 0 ? null : 'key'
 }
 /** Combat court, avec les mêmes limites de niveau et d'impact que les séances. */

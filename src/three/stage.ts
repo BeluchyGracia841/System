@@ -70,13 +70,13 @@ export function thumb(id: string, accent: string, muscles: Muscle[], at = .5): s
   const url = S.r.domElement.toDataURL('image/webp', .85); rig.dispose(); S.cache.set(k, url); return url
 }
 /** Portrait en pied ou en buste, pour les silhouettes, les gardiens et les ombres. */
-export function portrait(q: HumanOpts & { bust?: boolean; front?: boolean; pose?: string }): string {
+export function portrait(q: HumanOpts & { bust?: boolean; front?: boolean; face?: boolean; pose?: string }): string {
   const o = { ...me(q), ...clean(q) }, S = studio(), k = JSON.stringify(o), hit = S.cache.get(k); if (hit) return hit
   const w = o.bust ? 360 : 300, h = o.bust ? 360 : 620
   S.r.setSize(w, h, false)
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(24, w / h, .1, 30); lights(scene, o.accent)
   const rig = makeFigure(q.pose ?? 'idle', o); scene.add(rig.root); rig.update(0)
-  if (o.bust) { cam.position.set(.55, 1.5, 2.25); cam.lookAt(0, 1.5, 0) } else { cam.position.set(o.front ? 0 : .9, 1.0, o.front ? 4.75 : 4.65); cam.lookAt(0, .9, 0) }
+  if (o.face) { cam.position.set(.34, 1.66, 1.12); cam.lookAt(0, 1.6, 0) } else if (o.bust) { cam.position.set(.55, 1.5, 2.25); cam.lookAt(0, 1.5, 0) } else { cam.position.set(o.front ? 0 : .9, 1.0, o.front ? 4.75 : 4.65); cam.lookAt(0, .9, 0) }
   S.r.render(scene, cam); const url = S.r.domElement.toDataURL('image/webp', .88); rig.dispose(); S.cache.set(k, url); return url
 }
 const midTime = (id: string, at: number) => { const a = ANIMS[id]; if (!a) return 0; const k0 = a.keys[0]; return at === .5 && !a.linear ? k0[1] + (k0[2] ?? 0) + a.keys[1][1] : duration(a) * at }

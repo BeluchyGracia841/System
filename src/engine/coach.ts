@@ -20,13 +20,13 @@ export const REST_LINES = ['Respire. Tu repars au signal.', 'Bois une gorgée. R
 let on = true
 export const setVoice = (v: boolean) => { on = v; if (!v && 'speechSynthesis' in window) speechSynthesis.cancel() }
 /** Lit plusieurs phrases à la suite. `force` : demande explicite, même si la voix est coupée. */
-export const speakAll = (l: string[], force = false) => speak(l.map((x) => say(x)).join(' '), force)
-export function speak(t: string, force = false) {
+export const speakAll = (l: string[], force = false, pitch = .75) => speak(l.map((x) => say(x)).join(' '), force, pitch)
+export function speak(t: string, force = false, pitch = .75) {
   if ((!on && !force) || !('speechSynthesis' in window)) return
   speechSynthesis.cancel()
   const u = new SpeechSynthesisUtterance(say(t))
   const code = { fr: 'fr', en: 'en', es: 'es', ht: 'fr' }[getLang()] // aucune voix créole dans les navigateurs
-  u.lang = code; u.rate = 1.02; u.pitch = .75
+  u.lang = code; u.rate = 1.02; u.pitch = pitch
   const v = speechSynthesis.getVoices().find((x) => x.lang.startsWith(code)); if (v) u.voice = v
   speechSynthesis.speak(u)
 }

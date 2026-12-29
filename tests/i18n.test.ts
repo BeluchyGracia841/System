@@ -6,7 +6,7 @@ import { strings } from '../scripts/strings.mjs'
 
 const holes = (s: string) => [...new Set(s.match(/\{\d\}/g) ?? [])].sort().join()
 test('chaque texte français a ses trois traductions', () => {
-  const skip = /^(SU|MO|TU|WE|TH|FR|SA|DAILY|Enter|Barlow|AbortError|NFD|Kaïs|jiyè|oktòb|mèkredi)$|^(BEGIN|END|ACTION|TRIGGER|VERSION|PRODID|TPL )|^\((prefers|pointer)|^"Chakra|^400 |^(sac a dos|water|pop|wine|horizontal|parallel|mountain bike|barre |tapis )/
+  const skip = /^(SU|MO|TU|WE|TH|FR|SA|DAILY|Enter|Barlow|AbortError|NFD|Kaïs|Sévrin|Brakka|jiyè|oktòb|mèkredi)$|^(BEGIN|END|ACTION|TRIGGER|VERSION|PRODID|TPL )|^\((prefers|pointer)|^"Chakra|^400 |^(sac a dos|water|pop|wine|horizontal|parallel|mountain bike|barre |tapis )/
   const miss = [...(strings('src') as Map<string, string>).keys()].filter((s) => /[À-ÿœŒ’ ]|^[A-Z]/.test(s) && !skip.test(s) && !DICT[s])
   expect(miss).toEqual([])
 })

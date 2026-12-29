@@ -35,5 +35,7 @@ export function demoState(today: string): State {
   }
   s.breaths = 3; s.letters = [{ date: s.start, due: addDays(today, 1), text: 'Si tu lis ceci, c’est que tu n’as pas lâché. Merci d’avoir tenu.' }]
   checkFeats(s); weekly(s, today); s.msgs = []; s.keys = 2; s.points = 6; s.job = undefined; s.shadows = ['cendres', 'rouille', 'os']
+  Object.values(s.days).filter((d) => d.status === 'complete').forEach((d, i) => { if (i % 14 === 5) d.gate = 'os'; if (i % 14 === 9) d.forge = 'pompe' })
+  s.forge = { wins: 6, last: addDays(today, -6), best: {} }; s.road = 3
   return s
 }

@@ -8,6 +8,9 @@ import { blockSeconds } from '../engine/training'
 import type { State } from '../engine/types'
 import { m } from '../i18n'
 import { today, update } from '../lib/store'
+import { before } from '../engine/mentors'
+import Mentor from '../ui/Mentor'
+import { Spaces } from './Forge'
 import { Bar, Body, Modal, Panel } from '../ui/kit'
 
 const WHY = {
@@ -30,7 +33,7 @@ const STAT = { force: 'Force', endurance: 'Endurance', agilite: 'Agilité', vita
 export default function Dungeon({ s, onEnter }: { s: State; onEnter: () => void }) {
   const t = today(s), lock = gateLock(s, t), { boss, rematch } = nextBoss(s, t), [sel, setSel] = useState<Boss>()
   const min = Math.round(gateBlocks(s, t, currentWeight(s)).reduce((a, b) => a + blockSeconds(b), 0) / 60)
-  return <div className="cols">
+  return <><Spaces at="donjon" /><div className="cols">
     <div className="col">
       <section className={`gate ${lock ? 'shut' : ''}`} style={{ '--g': boss.color } as React.CSSProperties}>
         <div className="portal"><i /><i /><i /><Body look="boss" crest={boss.crest} sex={boss.sex} color={boss.color} front={false} label={boss.name} /></div>
@@ -38,6 +41,7 @@ export default function Dungeon({ s, onEnter }: { s: State; onEnter: () => void 
           <p className="gate-m"><span><Swords />{min} min</span><span><KeyRound />{s.keys} <span>clé(s)</span></span></p>
           <button className="btn big" disabled={!!lock} onClick={() => { sfx.open(); onEnter() }}>{lock ? <><Lock /><span>Porte fermée</span></> : 'Entrer dans la porte'}</button>{lock && <p className="note">{WHY[lock]}</p>}</div>
       </section>
+      <Mentor who="sevrin" lines={before('gate', 'sevrin', t)} auto={false} />
       <Panel title="Armée des ombres" side={<b>{s.shadows.length} / {BOSSES.length}</b>}><div className="army">{BOSSES.map((b) => { const on = s.shadows.includes(b.id); return <button key={b.id} disabled={!on} className={on ? 'on' : ''} onClick={() => setSel(b)}><Body bust front={false} look="shadow" crest={b.crest} sex={b.sex} color={on ? '#a06bff' : '#27324f'} label="" /><b>{on ? b.name : '???'}</b><small>{gateName(b)}</small></button> })}</div></Panel>
     </div>
     <div className="col">
@@ -45,5 +49,5 @@ export default function Dungeon({ s, onEnter }: { s: State; onEnter: () => void 
       <Panel title="Règles des portes"><ul className="rules"><li>Un combat court, adapté à ton niveau et à ton matériel.</li><li>Chaque série terminée blesse le gardien.</li><li>S’il tombe, il devient ton ombre.</li><li>Fuir ne coûte rien, mais la porte se referme.</li></ul></Panel>
     </div>
     {sel && <Modal title={sel.name} tone="shadow" onClose={() => setSel(undefined)}><div className="center"><Body look="shadow" crest={sel.crest} sex={sel.sex} front={false} color="#a06bff" label={sel.name} className="tall" /></div><p>{BOSS[sel.id].line}</p><p><b>Bonus :</b> <span>{m('+{0} % d’XP · {1}', s.level >= 45 ? 4 : 2, STAT[sel.stat])}</span></p></Modal>}
-  </div>
+  </div></>
 }
