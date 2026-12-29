@@ -23,6 +23,8 @@ export interface Quest {
   xp: number; stat: StatKey; mandatory: boolean; paid: boolean
 }
 export interface Block { ex: string; sets: number; reps: number; time: boolean; rest: number; phase: 'warm' | 'posture' | 'main' | 'cardio' | 'cool' }
+/** Exercice de force validé : nom, séries, répétitions ou secondes. */
+export type Lifted = [ex: string, sets: number, reps: number]
 export interface MealItem { food: string; grams: number }
 export interface Meal {
   id: string; slot: string; time: string; title: string; items: MealItem[]
@@ -30,7 +32,7 @@ export interface Meal {
 }
 export interface Day {
   date: string; status: 'open' | 'complete' | 'failed' | 'excused'
-  quests: Quest[]; workout: Block[]; workoutName: string; meals: Meal[]
+  quests: Quest[]; workout: Block[]; lifts?: Lifted[]; workoutName: string; meals: Meal[]
   gate?: string; forge?: string; urgent?: { from: number; to: number; done: boolean; block: Block }
   xp: number; walkStart?: number; excuse?: string; feedback?: string; mood?: number; note?: string
 }

@@ -6,6 +6,7 @@ import { fmt } from '../engine/dates'
 import type { MentorId, State, SysMsg } from '../engine/types'
 import { m } from '../i18n'
 import { today } from '../lib/store'
+import { hush } from '../lib/voice'
 import { isLight } from '../lib/theme'
 import { Bar, Body, Modal, Panel } from './kit'
 
@@ -15,7 +16,7 @@ export const Face = ({ who, smile = -1, className = '' }: { who: MentorId; smile
 /** Le maître parle : visage, nom, phrases. */
 export default function Mentor({ who, lines, auto = true, big, dark, children }: { who: MentorId; lines: string[]; auto?: boolean; big?: boolean; dark?: boolean; children?: ReactNode }) {
   const key = lines.join('|'), M = MENTORS[who]
-  useEffect(() => { if (!auto) return; speakAll(lines, false, M.pitch); return () => window.speechSynthesis?.cancel() }, [key]) // eslint-disable-line
+  useEffect(() => { if (!auto) return; speakAll(lines, false, M.pitch); return () => hush() }, [key]) // eslint-disable-line
   return <div className={`mentor ${big ? 'big' : ''}`} style={{ '--sys': dark ? M.color : tint(who) } as React.CSSProperties}>
     <Face who={who} /><div className="bubble"><p className="tag"><b>{M.name}</b> · <span>{M.role}</span></p><div>{lines.map((l, i) => <p key={i}>{l}</p>)}</div><button className="icon" aria-label="Écouter" onClick={() => speakAll(lines, true, M.pitch)}><Volume2 /></button></div>{children}
   </div>
@@ -26,7 +27,7 @@ export function Toast({ msg, onDone, onFilm }: { msg: SysMsg; onDone: () => void
 }
 /** Seul moment où les deux maîtres sourient. */
 export function Finale({ msg, onDone }: { msg: SysMsg; onDone: () => void }) {
-  useEffect(() => { speakAll(msg.lines, false, MENTORS.sevrin.pitch); return () => window.speechSynthesis?.cancel() }, []) // eslint-disable-line
+  useEffect(() => { speakAll(msg.lines, false, MENTORS.sevrin.pitch); return () => hush() }, []) // eslint-disable-line
   return <Modal title={msg.title} tone="sys level" onClose={onDone}><div className="duo">{(['sevrin', 'brakka'] as const).map((w) => <figure key={w}><Face who={w} smile={1} /><figcaption>{MENTORS[w].name}</figcaption></figure>)}</div>{msg.lines.map((l) => <p key={l}>{l}</p>)}<button className="btn big" autoFocus onClick={onDone}>Merci, maîtres</button></Modal>
 }
 export function Road({ s, full }: { s: State; full?: boolean }) {

@@ -2,6 +2,7 @@ import { bmi, currentWeight, energy, isBlocked, isGentle, isLimited, isMinor } f
 import { addDays, diff, weekday } from './dates'
 import { buildMeals } from './nutrition'
 import { buildRecovery, buildWorkout, weekOf } from './training'
+import { liftsOf } from './strength'
 import { BOSSES, hasSkill, keyGoal, makeUrgent, mult, nextBoss, type Boss } from './game'
 import { FORMS, formOf, talk } from './avatar'
 import { mentorOf, verdict } from './mentors'
@@ -103,6 +104,7 @@ export function rollover(s: State, today: string) {
         if (day.status === 'open' && d === s.start) { day.status = 'excused'; day.excuse = 'jour d’inscription' }
         if (day.status === 'open') { day.status = 'failed'; failed++ }
         // Les jours clos ne gardent que l'essentiel : le stockage du navigateur est limité.
+        const w = day.quests.find((q) => q.id === 'training'); if (w?.kind === 'training' && w.cur >= w.target) day.lifts = liftsOf(day.workout)
         day.workout = []; day.meals = []; delete day.walkStart
       }
     }

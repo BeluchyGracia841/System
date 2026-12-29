@@ -2,11 +2,14 @@ import { talk } from '../engine/avatar'
 import { after, before, mentorOf } from '../engine/mentors'
 import Mentor from '../ui/Mentor'
 import Talk from '../ui/Talk'
-import { Pause, Play, SkipForward, Volume2, VolumeX, X } from 'lucide-react'
+import { Music, Pause, Play, SkipForward, Volume2, VolumeX, X } from 'lucide-react'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { EX } from '../data/exercises'
 import { beep, REST_LINES, SET_LINES, setVoice, sfx, speak } from '../engine/coach'
 import type { Block, State } from '../engine/types'
+import { music } from '../lib/music'
+import { prefs } from '../lib/prefs'
+import { hush } from '../lib/voice'
 import { today, update } from '../lib/store'
 import type { Boss } from '../engine/game'
 import { film, gainXp, say } from '../engine/quests'
@@ -32,9 +35,11 @@ export default function Session({ s, fight, onClose, onWin }: { s: State; fight:
   const [intro, setIntro] = useState(true), [hurt, setHurt] = useState(false)
   const [words, setWords] = useState<string[]>([])
   useEffect(() => { setVoice(s.voice) }, [s.voice])
-  useEffect(() => () => window.speechSynthesis?.cancel(), [])
+  useEffect(() => () => { hush(); music(null) }, [])
   useEffect(() => { let l: WakeLockSentinel | undefined, off = false; const get = () => document.visibilityState === 'visible' && navigator.wakeLock?.request('screen').then((x) => { if (off) void x.release(); else l = x }).catch(() => {}); get(); document.addEventListener('visibilitychange', get); return () => { off = true; document.removeEventListener('visibilitychange', get); void l?.release() } }, [])
 
+  const [tune, setTune] = useState(prefs.music)
+  useEffect(() => { music(!tune || !s.sound || intro || mode === 'end' || halted ? null : mode === 'work' ? 'fight' : 'calm') }, [tune, s.sound, intro, mode, halted])
   const begin = (m: 'work' | 'rest') => { acc.current = 0; setEl(0); setMode(m) }
   const advance = (ok: boolean) => {
     if (ok) { done.current.add(i); setHit((x) => x + 1); sfx.hit() }
@@ -49,7 +54,7 @@ export default function Session({ s, fight, onClose, onWin }: { s: State; fight:
   useEffect(() => {
     if ((mode !== 'work' && mode !== 'rest') || halted) return
     last.current = performance.now()
-    const id = setInterval(() => { const n = performance.now(); const prev = acc.current; acc.current += ((n - last.current) / 1000) * speed; last.current = n; setEl(acc.current); const L = Math.ceil(need - acc.current); if (L <= 3 && L > 0 && Math.ceil(need - prev) !== L) beep(440, .07); if (mode === 'work' && prev < need / 2 && acc.current >= need / 2 && need > 24) speak(SET_LINES[i % SET_LINES.length]) }, 100)
+    const id = setInterval(() => { const n = performance.now(); const prev = acc.current; acc.current += ((n - last.current) / 1000) * speed; last.current = n; setEl(acc.current); const L = Math.ceil(need - acc.current); if (L <= 3 && L > 0 && Math.ceil(need - prev) !== L) beep(440, .07); const reps = !st.b.time && prefs.count && speed === 1; if (mode === 'work' && reps) { const r = Math.floor(acc.current / ex.tempo); if (r > Math.floor(prev / ex.tempo) && r <= st.b.reps) speak(String(r)) } else if (mode === 'work' && prev < need / 2 && acc.current >= need / 2 && need > 24) speak(SET_LINES[i % SET_LINES.length]) }, 100)
     return () => clearInterval(id)
   }, [mode, halted, need, speed, i])
   useEffect(() => { if (need > 0 && el >= need) { if (mode === 'work') advance(true); else if (mode === 'rest') { beep(760); setMode('ready') } } }, [el]) // eslint-disable-line
@@ -66,7 +71,7 @@ export default function Session({ s, fight, onClose, onWin }: { s: State; fight:
   if (mode === 'end') return <div className="session end"><div className="end-box"><p className="tag">{day.workoutName}</p><h1>{pass ? (foe ? 'Gardien vaincu.' : 'Séance terminée.') : foe ? 'Le gardien tient encore debout.' : 'Séance incomplète.'}</h1><p className="lead">{m('{0} séries sur {1}.', done.current.size, steps.length)}</p><Mentor who={who} dark lines={after(s, part, who, t, pass, hurt)} /><p className="lead">{pass ? 'Dis-moi la vérité sur l’effort.' : 'Il faut 80 % des séries pour valider. Tu peux recommencer avant minuit.'}</p><div className="stack">{([['facile', 'Trop facile'], ['correct', 'Dur, mais propre'], ['dur', 'Trop dur']] as const).map(([k, n]) => <button key={k} className="btn big ghost" onClick={() => finish(k)}>{n}</button>)}</div></div></div>
 
   return <div className="session">
-    <header className="ses-h"><button className="icon" aria-label="Quitter la séance" onClick={() => { setWords(talk('quit', s, t)); update((x) => { x.talks++ }); setAsk('quit') }}><X /></button><div className={`foe ${hit ? 'hit' : ''}`} key={hit} style={{ '--g': foe?.color ?? color } as React.CSSProperties}><p><b>{foe?.name ?? fight.name}</b><span>{steps.length - done.current.size} / {steps.length} <span>PV</span></span></p><Bar v={steps.length - done.current.size} max={steps.length} label="Points de vie de la porte" />{hit > 0 && <em>{m('−{0} %', Math.round(100 / steps.length))}</em>}</div><button className="icon" aria-label={s.voice ? 'Couper la voix' : 'Activer la voix'} onClick={() => update((x) => { x.voice = !x.voice })}>{s.voice ? <Volume2 /> : <VolumeX />}</button></header>
+    <header className="ses-h"><button className="icon" aria-label="Quitter la séance" onClick={() => { setWords(talk('quit', s, t)); update((x) => { x.talks++ }); setAsk('quit') }}><X /></button><div className={`foe ${hit ? 'hit' : ''}`} key={hit} style={{ '--g': foe?.color ?? color } as React.CSSProperties}><p><b>{foe?.name ?? fight.name}</b><span>{steps.length - done.current.size} / {steps.length} <span>PV</span></span></p><Bar v={steps.length - done.current.size} max={steps.length} label="Points de vie de la porte" />{hit > 0 && <em>{m('−{0} %', Math.round(100 / steps.length))}</em>}</div><button className={`icon ${tune ? '' : 'off'}`} aria-pressed={tune} aria-label="Musique de combat" onClick={() => { prefs.music = !tune; setTune(!tune) }}><Music /></button><button className="icon" aria-label={s.voice ? 'Couper la voix' : 'Activer la voix'} onClick={() => update((x) => { x.voice = !x.voice })}>{s.voice ? <Volume2 /> : <VolumeX />}</button></header>
     <div className={`ses-v ${mode}`}>{foe && <Body look="boss" crest={foe.crest} sex={foe.sex} color={foe.color} front={false} label={foe.name} className={`foe-b ${hit ? 'shake' : ''}`} key={`f${hit}`} />}<Suspense fallback={<p className="viewer-fail">Chargement de la 3D…</p>}><Viewer exercise={ex.id} accent={color} muscles={ex.muscles} paused={halted} runKey={`${i}-${mode}`} label={ex.name} /></Suspense><p className="drag">Fais glisser pour tourner</p></div>
     <div className="ses-p">
       <p className="tag"><span>{mode === 'rest' ? 'Repos. Ensuite :' : PH[st.b.phase]}</span> · {m('série {0} / {1}', st.set + 1, st.b.sets)}</p>

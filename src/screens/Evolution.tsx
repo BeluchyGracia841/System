@@ -1,3 +1,4 @@
+import { Lifts } from '../ui/Plan'
 import { useState } from 'react'
 import { currentWeight, guessShape, isGentle, isMinor, projection, targetShape } from '../engine/body'
 import { addDays, diff, fmt, weekday } from '../engine/dates'
@@ -67,6 +68,7 @@ export default function Evolution({ s }: { s: State }) {
       {!gentle && <Panel title="Ta forme"><div className="vs three">{([['Départ', start, '#7f8ca8'], ['Actuelle', cur, color], ['Cible', goal, '#ffc24b']] as const).map(([n, sh, c]) => <figure key={n}><Body shape={sh} color={c} label={n} /><figcaption>{n}</figcaption></figure>)}</div><p className="note">{l.shape ? 'Personnage construit avec les mesures de tes photos.' : 'Personnage estimé depuis ton poids. Une photo donnera une vraie mesure.'}</p></Panel>}
       {!gentle && pics.length > 1 && <Compare a={pics[0]} b={pics.at(-1)!} />}
       <Height s={s} />
+      <Lifts s={s} />
       {!gentle && <Panel title="Poids" side={<b>{delta > 0 ? '+' : delta < 0 ? '−' : ''}{Math.abs(delta).toLocaleString(locale(), { maximumFractionDigits: 1 })} kg</b>}><WeightChart start={s.start} points={s.weights} band={projection(p, first.weight)} color="var(--sys)" /></Panel>}
       <Panel title="Bilans">{s.evals.slice().reverse().map((e) => <article key={e.date + e.month} className="eval">
         <div className="eval-h"><b>{e.month ? m('Mois {0}', e.month) : 'Départ'}</b><span>{fmt(e.date, { day: 'numeric', month: 'long', year: 'numeric' })}</span>{e.grade && <strong className={`grade g${e.grade}`}>{e.grade}</strong>}</div>

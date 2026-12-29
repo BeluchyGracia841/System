@@ -1,6 +1,7 @@
 node_modules
 dist
 public/mediapipe
+public/voice
 .vercel
 .env*
 *.log

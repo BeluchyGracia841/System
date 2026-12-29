@@ -13,6 +13,7 @@ import { clearPhotos } from '../lib/photos'
 import { today, update, wipe } from '../lib/store'
 import { warm } from '../lib/vision'
 import { EquipmentForm, FoodForm, TimeForm } from '../ui/forms'
+import { InstallPanel, VoicePanel } from '../ui/Voice'
 import { AURAS, auraColor, Bar, Body, LangPicker, Modal, Panel, ThemePicker } from '../ui/kit'
 const Viewer = lazy(() => import('../three/Viewer'))
 export type Edit = 'equip' | 'food' | 'time' | null
@@ -51,10 +52,12 @@ export default function Player({ s, onEdit, onTab }: { s: State; onEdit: (e: Edi
     </div>
     <div className="col">
       <Panel title="Titres"><div className="chips">{s.titles.map((t) => <button key={t} className={`chip ${s.title === t ? 'on' : ''}`} aria-pressed={s.title === t} onClick={() => update((x) => { x.title = t })}>{t}</button>)}</div><p className="note">{m('Meilleure série : {0} jours.', s.bestStreak)}</p></Panel>
+      <VoicePanel s={s} />
+      <InstallPanel />
       <Panel title="Langue"><LangPicker /></Panel>
       <Panel title="Apparence"><ThemePicker /></Panel>
       <Panel title="Arsenal"><p>Tous les exercices en 3D, avec les consignes.</p><button className="btn ghost" onClick={() => onTab('arsenal')}>Ouvrir l’arsenal</button></Panel>
-      <Panel title="Réglages"><div className="stack"><button className="btn ghost" onClick={() => onEdit('time')}>Emploi du temps</button><button className="btn ghost" onClick={() => onEdit('equip')}>Matériel</button><button className="btn ghost" onClick={() => onEdit('food')}>Réserve de nourriture</button><button className="btn ghost" onClick={() => update((x) => { x.voice = !x.voice })}>{s.voice ? 'Voix du coach : activée' : 'Voix du coach : coupée'}</button><button className="btn ghost" onClick={() => update((x) => { x.sound = !x.sound })}>{s.sound ? 'Sons : activés' : 'Sons : coupés'}</button>{isLimited(p) && <button className="btn ghost" onClick={() => update((x) => { x.profile!.medicalOk = true; rebuildToday(x, today(x)) })}>J’ai l’accord du médecin</button>}</div></Panel>
+      <Panel title="Réglages"><div className="stack"><button className="btn ghost" onClick={() => onEdit('time')}>Emploi du temps</button><button className="btn ghost" onClick={() => onEdit('equip')}>Matériel</button><button className="btn ghost" onClick={() => onEdit('food')}>Réserve de nourriture</button><button className="btn ghost" onClick={() => update((x) => { x.sound = !x.sound })}>{s.sound ? 'Sons : activés' : 'Sons : coupés'}</button>{isLimited(p) && <button className="btn ghost" onClick={() => update((x) => { x.profile!.medicalOk = true; rebuildToday(x, today(x)) })}>J’ai l’accord du médecin</button>}</div></Panel>
       <Panel title="Rappels"><p>Ajoute repas, séances et coucher à ton calendrier. Ton téléphone sonnera même si l’app est fermée.</p><button className="btn ghost" onClick={() => download('eveil-rappels.ics', calendar(s, today(s)), 'text/calendar')}>Télécharger le calendrier</button></Panel>
       <Panel title="Hors-ligne et sauvegarde"><p>Tes données vivent dans ce navigateur. Si tu l’effaces, elles disparaissent. Sauvegarde chaque mois.</p><div className="stack"><button className="btn ghost" onClick={async () => { setMsg('Préparation…'); try { download(`eveil-sauvegarde-${today(s)}.json`, await exportBackup(s), 'application/json'); setMsg('Sauvegarde téléchargée. Elle contient tes photos : garde-la en lieu sûr.') } catch { setMsg('La sauvegarde a échoué. Réessaie.') } }}>Télécharger ma sauvegarde</button><button className="btn ghost" onClick={async () => { setMsg('Téléchargement du module photo…'); setMsg(await warm() ? 'Analyse photo prête hors-ligne.' : 'Échec. Vérifie ta connexion.') }}>Préparer l’analyse photo hors-ligne</button></div><p className="note" aria-live="polite">{msg}</p></Panel>
       {!s.demo && <button className="link danger" onClick={() => setDel(true)}>Effacer mon parcours</button>}

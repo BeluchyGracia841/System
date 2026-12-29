@@ -1,4 +1,5 @@
-import { getLang, t as say } from '../i18n'
+import { t as say } from '../i18n'
+import { hush, utter } from '../lib/voice'
 import { hash } from './dates'
 import { dayDone, questDone } from './quests'
 import type { Day, State } from './types'
@@ -18,18 +19,10 @@ export const SET_LINES = ['Encore.', 'Tiens la forme.', 'Souffle. Continue.', 'N
 export const REST_LINES = ['Respire. Tu repars au signal.', 'Bois une gorgée. Reste debout.', 'Récupère, ne t’assieds pas.']
 
 let on = true
-export const setVoice = (v: boolean) => { on = v; if (!v && 'speechSynthesis' in window) speechSynthesis.cancel() }
+export const setVoice = (v: boolean) => { on = v; if (!v) hush() }
 /** Lit plusieurs phrases à la suite. `force` : demande explicite, même si la voix est coupée. */
-export const speakAll = (l: string[], force = false, pitch = .75) => speak(l.map((x) => say(x)).join(' '), force, pitch)
-export function speak(t: string, force = false, pitch = .75) {
-  if ((!on && !force) || !('speechSynthesis' in window)) return
-  speechSynthesis.cancel()
-  const u = new SpeechSynthesisUtterance(say(t))
-  const code = { fr: 'fr', en: 'en', es: 'es', ht: 'fr' }[getLang()] // aucune voix créole dans les navigateurs
-  u.lang = code; u.rate = 1.02; u.pitch = pitch
-  const v = speechSynthesis.getVoices().find((x) => x.lang.startsWith(code)); if (v) u.voice = v
-  speechSynthesis.speak(u)
-}
+export const speakAll = (l: string[], force = false, pitch = .7) => speak(l.map((x) => say(x)).join(' '), force, pitch)
+export function speak(t: string, force = false, pitch = .7) { if (on || force) utter(say(t), pitch) }
 let sound = true
 export const setSound = (v: boolean) => { sound = v }
 let ctx: AudioContext | undefined

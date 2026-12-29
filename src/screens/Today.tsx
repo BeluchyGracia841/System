@@ -8,6 +8,7 @@ import { workoutMinutes } from '../engine/training'
 import { isBad, moodOf, shapeOf, talk } from '../engine/avatar'
 import { mentorOf, orderOf, MENTORS } from '../engine/mentors'
 import Mentor, { Road } from '../ui/Mentor'
+import { Ahead } from '../ui/Plan'
 import { Films, MonthPanel, Pillars } from '../ui/Month'
 import { monthDay } from '../engine/pillars'
 import Talk from '../ui/Talk'
@@ -77,6 +78,7 @@ export default function Today({ s, onSession, onUrgent, onTab }: { s: State; onS
     <div className="col">
       <button className={`gate-card ${lock ? 'shut' : ''}`} style={{ '--g': boss.color } as React.CSSProperties} onClick={() => onTab('donjon')}><Body bust front={false} look="boss" crest={boss.crest} sex={boss.sex} color={boss.color} label="" /><span><small>{gateName(boss)}</small><b>{boss.name}</b><small>{lock === 'done' ? 'Porte déjà franchie' : lock ? 'Porte fermée' : 'Porte ouverte'}</small></span></button>
       <MonthPanel s={s} />
+      <Ahead s={s} />
       <Films s={s} />
       <Road s={s} />
       {open && <Panel title="Chrono de marche"><p>{d.walkStart ? 'Le chrono continue même écran éteint.' : 'Lance-le en partant, arrête-le au retour. Les minutes vont dans ta quête.'}</p><button className={`btn ${d.walkStart ? '' : 'ghost'}`} onClick={walk}>{d.walkStart ? <><span>Arrêter</span> · <WalkTimer start={d.walkStart} /></> : 'Démarrer la marche'}</button></Panel>}

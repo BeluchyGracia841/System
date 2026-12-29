@@ -7,13 +7,14 @@
     "node": ">=22"
   },
   "scripts": {
-    "prepare-assets": "node scripts/copy-wasm.mjs",
+    "prepare-assets": "node scripts/copy-wasm.mjs && node scripts/copy-voice.mjs",
     "dev": "npm run prepare-assets && vite",
     "build": "npm run prepare-assets && tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run"
   },
   "dependencies": {
+    "@echogarden/espeak-ng-emscripten": "^0.3.5",
     "@fontsource/barlow": "^6.0.1",
     "@fontsource/chakra-petch": "^6.0.1",
     "@mediapipe/tasks-vision": "^1.5.0",

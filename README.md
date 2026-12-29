@@ -70,3 +70,11 @@ Pas de déficit calorique avant 18 ans, en cas de grossesse ou de trouble alimen
 - Après chaque séance, une **vidéo 3D** du maître explique les exercices faits ce jour-là. Elle est jouée en direct sur l'appareil, donc hors ligne. Les autres quêtes proposent la leur dans un bouton.
 - Un mois dure **31 jours**. Le maître demande ensuite photo, taille, poids et tests, analyse le tout sur l'appareil, puis ouvre le mois suivant.
 - Photo de profil facultative : angle entre l'oreille et l'épaule. C'est une estimation, pas un avis médical.
+
+## Voix, musique et plan
+
+- `src/lib/voice.ts` : voix d'homme grave. Automatique prend une voix d'homme installée sur l'appareil ; sinon l'app crée la sienne, « Titan de métal ». Les voix en ligne sont exclues : aucune phrase ne quitte l'appareil.
+- Titan de métal utilise [eSpeak NG](https://github.com/espeak-ng/espeak-ng), sous licence **GPL-3.0** (`public/voice/COPYING.txt`, copié au build). À vérifier avant de vendre l'app ou d'en fermer le code.
+- `src/i18n/creole.ts` : réécrit le créole en sons français pour qu'il soit prononcé correctement.
+- `src/lib/music.ts` : musique de combat jouée en direct, sans fichier.
+- `src/engine/strength.ts` : sept prochains jours et progrès de force par exercice.
