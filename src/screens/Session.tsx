@@ -1,3 +1,5 @@
+import { talk } from '../engine/avatar'
+import Talk from '../ui/Talk'
 import { Pause, Play, SkipForward, Volume2, VolumeX, X } from 'lucide-react'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { EX } from '../data/exercises'
@@ -24,6 +26,7 @@ export default function Session({ s, fight, onClose, onWin }: { s: State; fight:
   const need = mode === 'rest' ? steps[i - 1]?.b.rest ?? 0 : st.b.time ? st.b.reps : st.b.reps * ex.tempo
   const halted = pause || !!ask
 
+  const [words, setWords] = useState<string[]>([])
   useEffect(() => { setVoice(s.voice) }, [s.voice])
   useEffect(() => () => window.speechSynthesis?.cancel(), [])
   useEffect(() => { let l: WakeLockSentinel | undefined, off = false; const get = () => document.visibilityState === 'visible' && navigator.wakeLock?.request('screen').then((x) => { if (off) void x.release(); else l = x }).catch(() => {}); get(); document.addEventListener('visibilitychange', get); return () => { off = true; document.removeEventListener('visibilitychange', get); void l?.release() } }, [])
@@ -57,7 +60,7 @@ export default function Session({ s, fight, onClose, onWin }: { s: State; fight:
   if (mode === 'end') return <div className="session end"><div className="end-box"><p className="tag">{day.workoutName}</p><h1>{pass ? (foe ? 'Gardien vaincu.' : 'Séance terminée.') : foe ? 'Le gardien tient encore debout.' : 'Séance incomplète.'}</h1><p className="lead">{m('{0} séries sur {1}.', done.current.size, steps.length)}</p><p className="lead">{pass ? 'Dis-moi la vérité sur l’effort.' : 'Il faut 80 % des séries pour valider. Tu peux recommencer avant minuit.'}</p><div className="stack">{([['facile', 'Trop facile'], ['correct', 'Dur, mais propre'], ['dur', 'Trop dur']] as const).map(([k, n]) => <button key={k} className="btn big ghost" onClick={() => finish(k)}>{n}</button>)}</div></div></div>
 
   return <div className="session">
-    <header className="ses-h"><button className="icon" aria-label="Quitter la séance" onClick={() => setAsk('quit')}><X /></button><div className={`foe ${hit ? 'hit' : ''}`} key={hit} style={{ '--g': foe?.color ?? color } as React.CSSProperties}><p><b>{foe?.name ?? fight.name}</b><span>{steps.length - done.current.size} / {steps.length} <span>PV</span></span></p><Bar v={steps.length - done.current.size} max={steps.length} label="Points de vie de la porte" />{hit > 0 && <em>{m('−{0} %', Math.round(100 / steps.length))}</em>}</div><button className="icon" aria-label={s.voice ? 'Couper la voix' : 'Activer la voix'} onClick={() => update((x) => { x.voice = !x.voice })}>{s.voice ? <Volume2 /> : <VolumeX />}</button></header>
+    <header className="ses-h"><button className="icon" aria-label="Quitter la séance" onClick={() => { setWords(talk('quit', s, t)); update((x) => { x.talks++ }); setAsk('quit') }}><X /></button><div className={`foe ${hit ? 'hit' : ''}`} key={hit} style={{ '--g': foe?.color ?? color } as React.CSSProperties}><p><b>{foe?.name ?? fight.name}</b><span>{steps.length - done.current.size} / {steps.length} <span>PV</span></span></p><Bar v={steps.length - done.current.size} max={steps.length} label="Points de vie de la porte" />{hit > 0 && <em>{m('−{0} %', Math.round(100 / steps.length))}</em>}</div><button className="icon" aria-label={s.voice ? 'Couper la voix' : 'Activer la voix'} onClick={() => update((x) => { x.voice = !x.voice })}>{s.voice ? <Volume2 /> : <VolumeX />}</button></header>
     <div className={`ses-v ${mode}`}>{foe && <Body look="boss" crest={foe.crest} sex={foe.sex} color={foe.color} front={false} label={foe.name} className={`foe-b ${hit ? 'shake' : ''}`} key={`f${hit}`} />}<Suspense fallback={<p className="viewer-fail">Chargement de la 3D…</p>}><Viewer exercise={ex.id} accent={color} muscles={ex.muscles} paused={halted} runKey={`${i}-${mode}`} label={ex.name} /></Suspense><p className="drag">Fais glisser pour tourner</p></div>
     <div className="ses-p">
       <p className="tag"><span>{mode === 'rest' ? 'Repos. Ensuite :' : PH[st.b.phase]}</span> · {m('série {0} / {1}', st.set + 1, st.b.sets)}</p>
@@ -73,6 +76,6 @@ export default function Session({ s, fight, onClose, onWin }: { s: State; fight:
       </div>
     </div>
     {ask === 'pain' && <Modal title="Arrête le mouvement" tone="penalty" onClose={() => setAsk(null)}><p><b>Poitrine, malaise, vertige ou souffle coupé :</b> stoppe tout, assieds-toi et appelle les secours.</p><p>Douleur vive dans une articulation : passe cet exercice. Un muscle qui chauffe, c’est normal.</p><div className="stack"><button className="btn" onClick={() => { setAsk(null); steps.forEach((x, k) => x.bi === st.bi && done.current.add(k)); skipEx() }}>Passer cet exercice, sans pénalité</button><button className="btn ghost" onClick={() => { setAsk(null); update((x) => { x.days[t].status = x.days[t].status === 'open' ? 'excused' : x.days[t].status; x.days[t].excuse = 'douleur signalée' }); onClose() }}>Arrêter la journée</button><button className="btn ghost" onClick={() => setAsk(null)}>C’est seulement l’effort, je continue</button></div></Modal>}
-    {ask === 'quit' && <Modal title="Tu abandonnes ?" onClose={() => setAsk(null)}><p>{s.profile!.why ? m('Tu m’as dit : « {0} ».', s.profile!.why) : 'Tu as signé.'}</p><p>Tout sera à refaire depuis le début.</p><div className="stack"><button className="btn" onClick={() => setAsk(null)}>Je continue</button><button className="btn ghost" onClick={onClose}>Quitter la séance</button></div></Modal>}
+    {ask === 'quit' && <Modal title="Ton avatar te parle" onClose={() => setAsk(null)}><Talk s={s} lines={words} /><div className="stack"><button className="btn big" autoFocus onClick={() => setAsk(null)}>Une série de plus</button><button className="btn ghost" onClick={() => setAsk('pain')}>J’ai mal ou je me sens mal</button><button className="link" onClick={onClose}>Quitter quand même. La séance sera à refaire.</button></div></Modal>}
   </div>
 }

@@ -2,6 +2,8 @@ export type Sex = 'h' | 'f'
 export type Goal = 'seche' | 'athletique' | 'muscle'
 export type StatKey = 'force' | 'endurance' | 'agilite' | 'vitalite' | 'volonte'
 
+export type HairStyle = 'pics' | 'long' | 'afro' | 'tresses' | 'rase'
+export interface Avatar { skin: number; hair: number; style?: HairStyle }
 export interface Shape { shoulder: number; waist: number; hip: number }
 
 export interface Profile {
@@ -27,14 +29,15 @@ export interface Day {
   date: string; status: 'open' | 'complete' | 'failed' | 'excused'
   quests: Quest[]; workout: Block[]; workoutName: string; meals: Meal[]
   gate?: string; urgent?: { from: number; to: number; done: boolean; block: Block }
-  xp: number; walkStart?: number; excuse?: string; feedback?: string
+  xp: number; walkStart?: number; excuse?: string; feedback?: string; mood?: number; note?: string
 }
 export interface Eval {
   date: string; month: number; weight: number; waist?: number; photo?: string; shape?: Shape
   pushups?: number; squats?: number; plank?: number
   adherence?: number; grade?: 'S' | 'A' | 'B' | 'C'; verdict?: string; notes?: string[]; reward?: number
 }
-export interface SysMsg { id: number; tone: 'info' | 'reward' | 'penalty' | 'level' | 'awaken'; title: string; lines: string[] }
+export interface SysMsg { id: number; tone: 'info' | 'reward' | 'penalty' | 'level' | 'awaken' | 'avatar'; title: string; lines: string[] }
+export interface Letter { date: string; due: string; text: string; read?: boolean }
 export interface State {
   v: 1; demo: boolean; offset: number; profile: Profile | null; start: string
   xp: number; level: number; gold: number; stats: Record<StatKey, number>
@@ -43,4 +46,5 @@ export interface State {
   owned: string[]; aura: string; title: string; titles: string[]; restPass: number; freeMeal: number
   points: number; keys: number; keyProg: number; shadows: string[]; job?: string; sound: boolean
   voice: boolean; msgs: SysMsg[]; lastExport?: string
+  avatar: Avatar; talks: number; feats: string[]; breaths: number; letters: Letter[]; lastWeek?: string
 }

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { addDays, iso } from '../engine/dates'
 import { demoState } from '../engine/demo'
 import { rebuildToday, rollover, settle } from '../engine/quests'
+import { checkFeats, mail, weekly } from '../engine/feats'
 import { blankState } from '../engine/state'
 import type { State } from '../engine/types'
 
@@ -23,14 +24,14 @@ export const get = () => state
 export const today = (s: State = state) => addDays(iso(new Date()), s.offset)
 export function update(fn: (s: State) => void) {
   const n = structuredClone(state); fn(n)
-  const d = n.days[today(n)]; if (d) settle(n, d)
+  const d = n.days[today(n)]; if (d) settle(n, d); if (n.profile) checkFeats(n)
   state = n; save(); emit()
 }
 export function rebuild() { if (state.profile && state.days[today()]) update((s) => rebuildToday(s, today(s))) }
 export const refresh = () => emit()
 export function tick() {
   if (stale) { stale = false; localStorage.setItem('eveil-v2', '1'); rebuild() }
-  if (state.profile && !state.days[today()]) update((s) => rollover(s, today(s))) }
+  if (state.profile && !state.days[today()]) update((s) => { rollover(s, today(s)); weekly(s, today(s)); mail(s, today(s)) }) }
 export function useStore() { useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, () => version); return state }
 
 export function enterDemo() { state = demoState(iso(new Date())); localStorage.setItem('eveil-mode', 'demo'); save(); emit() }

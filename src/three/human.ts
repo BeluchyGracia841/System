@@ -1,13 +1,13 @@
 import * as T from 'three'
 import type { Muscle } from '../data/exercises'
-import type { Sex, Shape } from '../engine/types'
+import type { HairStyle, Sex, Shape } from '../engine/types'
 
 /**
  * Corps humain continu : le volume est décrit par une fonction de distance, converti une fois
  * en maillage lisse (surface nets), puis déformé par un squelette. Rendu dessiné, façon anime.
  */
 export type Look = 'hunter' | 'shadow' | 'boss'
-export interface HumanOpts { accent: string; muscles?: Muscle[]; sex?: Sex; shape?: Shape; look?: Look; crest?: number; fist?: boolean }
+export interface HumanOpts { accent: string; muscles?: Muscle[]; sex?: Sex; shape?: Shape; look?: Look; crest?: number; fist?: boolean; gear?: number; glow?: number; skin?: string; hair?: string; style?: HairStyle; bare?: boolean }
 type F3 = (x: number, y: number, z: number) => number
 
 const { sqrt, abs, min, max } = Math
@@ -174,9 +174,9 @@ const shoeGeo = () => once('s', () => {
   }, [-.07, -.1, -.1], [.07, .09, .21], .0065, true)
 })
 /** Mèches : cônes courbés répartis sur le crâne. */
-const hairGeo = (sex: Sex) => once('c' + sex, () => {
+const hairGeo = (style: HairStyle) => once('c' + style, () => {
   const pos: number[] = [], idx: number[] = []
-  let sd = sex === 'f' ? 77 : 41; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647)
+  let sd = style === 'long' ? 77 : 41; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647)
   const lock = (o: T.Vector3, d: T.Vector3, len: number, rad: number, fall: number, flat = .55) => {
     const p = o.clone(), v = d.clone().normalize(), base = pos.length / 3, S = 6, N = 6
     for (let i = 0; i <= S; i++) {
@@ -187,7 +187,28 @@ const hairGeo = (sex: Sex) => once('c' + sex, () => {
     }
     for (let i = 0; i < S; i++) for (let j = 0; j < N; j++) { const a = base + i * N + j, b = base + i * N + ((j + 1) % N); idx.push(a, a + N, b, b, a + N, b + N) }
   }
-  const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z), C = V(0, .05, -.012), fem = sex === 'f'
+  const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z), C = V(0, .05, -.012), fem = style === 'long'
+  const out = () => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g }
+  if (style === 'afro') {
+    const ball = new T.IcosahedronGeometry(1, 1), bp = ball.attributes.position
+    for (let i = 0; i < 230; i++) {
+      const y = 1 - (i / 230) * 1.45, q = i * 2.39996, k = sqrt(max(0, 1 - y * y)), x = Math.cos(q) * k, z = Math.sin(q) * k
+      if (z > .3 && y < .42) continue
+      if (abs(x) > .8 && y < -.05 && z > -.1) continue
+      const rad = .021 + r() * .009, b = pos.length / 3
+      for (let j = 0; j < bp.count; j++) { pos.push(x * .098 + bp.getX(j) * rad, .062 + y * .112 + bp.getY(j) * rad, z * .11 - .016 + bp.getZ(j) * rad); idx.push(b + j) }
+    }
+    ball.dispose(); return out()
+  }
+  if (style === 'tresses') {
+    for (let i = 0; i < 88; i++) {
+      const y = 1 - (i / 88) * 1.1, q = i * 2.39996, k = sqrt(max(0, 1 - y * y)), n = V(Math.cos(q) * k, y, Math.sin(q) * k)
+      if (n.z > .3 && y < .4) continue
+      const o = V(n.x * .076, n.y * .09, n.z * .09).add(C), front = n.z > .1
+      lock(o, V(n.x * 1.1 + (front ? Math.sign(n.x) * .9 : 0), .15, n.z * .8 - (front ? .55 : .3)), .2 + r() * .06, .0125, 3.4, .9)
+    }
+    return out()
+  }
   for (let i = 0; i < 74; i++) {
     const y = 1 - (i / 74) * 1.32, q = i * 2.39996, k = sqrt(max(0, 1 - y * y)), n = V(Math.cos(q) * k, y, Math.sin(q) * k)
     if (n.z > .35 && y < .42) continue
@@ -199,7 +220,13 @@ const hairGeo = (sex: Sex) => once('c' + sex, () => {
   for (let i = 0; i < 9; i++) { const u = i / 8 - .5; lock(V(u * .118, .118 - abs(u) * .045, .062 - abs(u) * .05), V(u * 1.1 + .22 + (r() - .5) * .3, .12, .8), .088 + r() * .02 - abs(u) * .02, .017, 3.1, .4) }
   for (const s of [1, -1]) for (let i = 0; i < 3; i++) lock(V(s * .068, .07, .035 - i * .022), V(s * .35, -.5, .1), fem ? .15 : .075, .014, 1.5, .45)
   if (fem) for (let i = 0; i < 15; i++) { const u = i / 14 - .5; lock(V(u * .12, .06 - abs(u) * .04, -.085 + abs(u) * .05), V(u * .5, -.35, -.5), .27 + r() * .06, .024, 1.8, .5) }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g
+  return out()
+})
+/** Plaque d'épaule : demi-coque, avec pointe pour les rangs élevés. */
+const padGeo = (gear: number) => once('p' + gear, () => {
+  const g = new T.SphereGeometry(1, 22, 12, 0, Math.PI * 2, 0, Math.PI * .5), p = g.attributes.position
+  for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (gear >= 4 && x > .45) y += (x - .45) * (gear === 5 ? 1.15 : .6); p.setXYZ(i, x * .087, y * .075 - .012, z * .084) }
+  g.computeVertexNormals(); return g
 })
 const hornGeo = (kind: number) => once('k' + kind, () => {
   const list: T.BufferGeometry[] = []
@@ -220,6 +247,11 @@ const PAL = {
   shadow: { skin: '#17142b', top: '#100d20', low: '#0c0a18', hair: '#0b0916', trim: 1 },
   boss: { skin: '#6d6f7c', top: '#35171d', low: '#1d1216', hair: '#26080d', trim: 1 },
 }
+/** Tenue par forme : de la vieille tenue grise à l'armure du Souverain. */
+const GEAR = [
+  { top: '#565b66', low: '#3b3f48', trim: 0, eye: .15 }, { top: '#33456e', low: '#222c47', trim: .5, eye: .45 }, { top: '#27324f', low: '#1a2136', trim: 1, eye: .75 },
+  { top: '#1d2747', low: '#131a2e', trim: 1.1, eye: .85 }, { top: '#171b33', low: '#0f1224', trim: 1.3, eye: .95 }, { top: '#0e1020', low: '#090b16', trim: 1.7, eye: 1.3 },
+]
 const FACE = `
   float ax = abs(vP.x); vec2 e = vec2(ax - .0315, vP.y - .0095); e.y -= e.x * .16; float fr = step(.045, vP.z);
   float eye = (1. - smoothstep(.9, 1.06, length(e / vec2(.0172, e.y > 0. ? .0088 : .0068)))) * fr;
@@ -232,23 +264,26 @@ const FACE = `
   col = mix(col, vec3(.04, .04, .07), lash); glow += uAcc * eye * iris * uEye; if (uEye > 1.) { col = mix(col, uAcc, eye); glow += uAcc * eye; }`
 const BODY = `
   float ax = abs(vP.x); vec2 rel = vec2(ax - .178, vP.y - 1.43); float a = dot(rel, vec2(${AD[0].toFixed(4)}, ${AD[1].toFixed(4)})); float sd = length(vec3(rel - vec2(${AD[0].toFixed(4)}, ${AD[1].toFixed(4)}) * a, vP.z));
-  float arm = step(ax, .6) * smoothstep(.13, .12, sd) * step(-.02, a);
+  float arm = step(ax, .6) * smoothstep(.005, -.005, sd - mix(.125, .078, smoothstep(.06, .15, a))) * step(-.02, a);
   float bare = max(arm * step(.17, a), step(1.487 - vP.z * .35, vP.y) * step(ax, .085));
   float low = step(vP.y, .985 + vP.z * .06) * (1. - arm);
   col = mix(uTop, uLow, low); col = mix(col, uSkin, bare);
   float t = 0.; t = max(t, arm * step(.158, a) * step(a, .17)); t = max(t, step(abs(vP.y - .985 - vP.z * .06), .006) * (1. - arm));
   float leg = low * step(vP.y, .9) * step(.055, ax); t = max(t, leg * step(abs(vP.z), .0055)); 
   t = max(t, (1. - low) * (1. - arm) * step(abs(ax - .115 + (vP.y - 1.2) * .22), .0038) * step(0., vP.z) * step(vP.y, 1.42));
-  col = mix(col, uAcc * .8, t); glow += uAcc * t * .55;
+  float plate = step(3., uGear) * (1. - arm) * step(0., vP.z) * step(ax, .118) * step(1.235 + ax * .28, vP.y) * step(vP.y, 1.425 - ax * .12);
+  col = mix(col, uTop * 1.9 + uAcc * .05, plate); float seam = step(3., uGear) * (1. - arm) * step(0., vP.z) * step(ax, .118) * max(step(abs(vP.y - 1.235 - ax * .28), .0032), step(ax, .0026) * plate);
+  float ribs = step(4., uGear) * (1. - arm) * step(0., vP.z) * step(ax, .07) * step(1.03, vP.y) * step(vP.y, 1.22) * step(abs(mod(vP.y + ax * .4, .055) - .0275), .002); t = max(t, max(seam, ribs)); t *= min(1., uTrim);
+  col = mix(col, uAcc * .8, t); glow += uAcc * t * .55 * uTrim;
   float cuff = arm * step(.485, a); col = mix(col, uLow * 1.25, cuff);
   float hot = clamp(dot(vM1, uM1) + dot(vM2, uM2) + vM3 * uM3, 0., 1.); hot = smoothstep(.3, .62, hot);
   col = mix(col, vec3(1., .34, .1), hot * .82); glow += vec3(1., .2, .02) * hot * uPulse;`
 
 export function makeHuman(o: HumanOpts) {
-  const sex = o.sex ?? 'h', look = o.look ?? 'hunter', pal = PAL[look], shape = o.shape ?? BASE[sex], trash: { dispose(): void }[] = []
+  const sex = o.sex ?? 'h', look = o.look ?? 'hunter', pal = PAL[look], shape = o.shape ?? BASE[sex], gear = look === 'hunter' ? min(5, max(0, o.gear ?? 2)) : 2, N = GEAR[min(5, gear + 1)], g0 = GEAR[gear], gl = o.glow ?? 0, G = { ...g0, trim: g0.trim + (N.trim - g0.trim) * gl * .7, eye: g0.eye + (N.eye - g0.eye) * gl * .7 }, mine = look === 'hunter', trash: { dispose(): void }[] = []
   const acc = new T.Color(o.accent), has = (m: Muscle) => (o.muscles?.includes(m) ? 1 : 0)
   const uni = {
-    uAcc: { value: acc }, uSkin: { value: new T.Color(pal.skin) }, uTop: { value: new T.Color(pal.top) }, uLow: { value: new T.Color(pal.low) }, uHair: { value: new T.Color(pal.hair) }, uPulse: { value: .35 }, uEye: { value: look === 'hunter' ? .75 : 2.5 }, uRim: { value: look === 'shadow' ? 1.5 : look === 'boss' ? .9 : .42 },
+    uAcc: { value: acc }, uSkin: { value: new T.Color(mine ? o.skin ?? pal.skin : pal.skin) }, uTop: { value: new T.Color(mine ? G.top : pal.top) }, uLow: { value: new T.Color(mine ? G.low : pal.low) }, uHair: { value: new T.Color(mine ? o.hair ?? pal.hair : pal.hair) }, uGear: { value: mine ? gear : 0 }, uTrim: { value: mine ? G.trim : 1 }, uPulse: { value: .35 }, uEye: { value: mine ? G.eye : 2.5 }, uRim: { value: look === 'shadow' ? 1.5 : look === 'boss' ? .9 : .16 + .13 * G.trim },
     uM1: { value: new T.Vector4(has('quadriceps'), has('fessiers'), has('ischios'), has('mollets')) }, uM2: { value: new T.Vector4(has('pectoraux'), has('dos'), has('epaules'), has('bras')) }, uM3: { value: has('abdos') },
   }
   const mat = (kind: string, paint: string, side: T.Side = T.FrontSide) => {
@@ -257,8 +292,8 @@ export function makeHuman(o: HumanOpts) {
     m.customProgramCacheKey = () => 'human-' + kind
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, uni)
-      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vP;${body ? 'attribute vec4 m1; attribute vec4 m2; attribute float m3; varying vec4 vM1; varying vec4 vM2; varying float vM3;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvP = position;${body ? 'vM1 = m1; vM2 = m2; vM3 = m3;' : ''}`)
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vP;${body ? 'varying vec4 vM1; varying vec4 vM2; varying float vM3;' : ''} uniform vec3 uAcc, uSkin, uTop, uLow, uHair; uniform vec4 uM1, uM2; uniform float uM3, uPulse, uEye, uRim; vec3 glow;`)
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vP;${kind === 'cape' ? 'attribute float edge; varying float vE;' : ''}${body ? 'attribute vec4 m1; attribute vec4 m2; attribute float m3; varying vec4 vM1; varying vec4 vM2; varying float vM3;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvP = position;${kind === 'cape' ? 'vE = edge;' : ''}${body ? 'vM1 = m1; vM2 = m2; vM3 = m3;' : ''}`)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vP;${kind === 'cape' ? 'varying float vE;' : ''}${body ? 'varying vec4 vM1; varying vec4 vM2; varying float vM3;' : ''} uniform vec3 uAcc, uSkin, uTop, uLow, uHair; uniform vec4 uM1, uM2; uniform float uM3, uPulse, uEye, uRim, uGear, uTrim; vec3 glow;`)
         .replace('#include <color_fragment>', `vec3 col = uSkin; glow = vec3(0.); ${paint}\n diffuseColor.rgb = col;`)
         .replace('#include <emissivemap_fragment>', `float rim = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 2.6); totalEmissiveRadiance += glow + uAcc * smoothstep(.32, .5, rim) * uRim;`)
     }
@@ -276,9 +311,30 @@ export function makeHuman(o: HumanOpts) {
   const skel = new T.Skeleton(bones, piv.map((p) => new T.Matrix4().makeTranslation(-p.x, -p.y, -p.z))), geo = bodyGeo(sex, shape)
   for (const m of [mat('body', BODY), ink]) { const k = new T.SkinnedMesh(geo, m); k.frustumCulled = false; k.bind(skel, new T.Matrix4()); if (m !== ink) k.castShadow = true; group.add(k) }
   const head = solid(headGeo(sex), mat('head' + (look === 'hunter' ? '' : 'x'), FACE)), hairMat = mat('hair', 'col = uHair * (1. + .9 * smoothstep(.02, .0, abs(vP.y - .095 + abs(vP.x) * .3)) * step(0., vP.z + .06));', T.DoubleSide)
-  const hair = new T.Mesh(hairGeo(sex), hairMat); hair.castShadow = true; head.add(hair)
+  const style = (mine && o.style) || (sex === 'f' ? 'long' : 'pics')
+  if (style !== 'rase') { const hair = new T.Mesh(hairGeo(style), hairMat); hair.castShadow = true; head.add(hair) }
   const cap = new T.Mesh(once('cap', () => { const g = new T.SphereGeometry(1, 26, 18, 0, Math.PI * 2, 0, Math.PI * .56); g.scale(.0795, .0925, .0945); g.rotateX(-.42); g.translate(0, .044, -.013); return g }), hairMat); head.add(cap)
   if (look === 'boss' || (look === 'shadow' && o.crest != null)) head.add(new T.Mesh(hornGeo((o.crest ?? 0) % 4), mat('horn', `col = mix(uLow * 1.6, uAcc, smoothstep(.12, .34, vP.y)); glow += uAcc * smoothstep(.16, .36, vP.y) * .8;`)))
+  // Équipement gagné avec les rangs. Retiré pendant les exercices pour laisser voir le mouvement.
+  const metal = `col = uTop * 1.7; float t = step(vP.y, .0) ; col = mix(col, uAcc, t); glow += uAcc * t * .7 * uTrim;`
+  const armor = mine && !o.bare, pads = armor && gear >= 2 ? [1, -1].map(() => solid(padGeo(gear), mat('pad', metal, T.DoubleSide))) : []
+  if (armor && gear === 5) head.add(new T.Mesh(hornGeo(1), mat('horn', `col = mix(uLow * 1.6, uAcc, smoothstep(.12, .34, vP.y)); glow += uAcc * smoothstep(.16, .36, vP.y) * .8;`)))
+  const NX = 14, NY = 18, len = [0, 0, 0, .62, 1.12, 1.2][gear], cape = armor && len ? new T.PlaneGeometry(1, 1, NX, NY) : undefined
+  if (cape) {
+    trash.push(cape); const uv = cape.attributes.uv; const e = new Float32Array(uv.count); for (let i = 0; i < uv.count; i++) e[i] = max(1 - uv.getY(i), abs(uv.getX(i) - .5) * 2 - .04)
+    cape.setAttribute('edge', new T.BufferAttribute(e, 1))
+    const cm = mat('cape', `col = uLow * 1.5; float t = step(.955, vE); col = mix(col, uAcc, t); glow += uAcc * t * .6 * uTrim;`, T.DoubleSide), k = new T.Mesh(cape, cm); k.castShadow = true; k.frustumCulled = false; group.add(k)
+  }
+  const drape = (nk: T.Vector3, Qc: T.Quaternion, time: number) => {
+    if (!cape) return; const p = cape.attributes.position, q = new T.Vector3()
+    for (let j = 0, i = 0; j <= NY; j++) for (let x = 0; x <= NX; x++, i++) {
+      const v = j / NY, u = x / NX - .5, w = .165 + v * .15, a = u * 2.5 * (1 - v * .25)
+      q.set(Math.sin(a) * w, .0, -Math.cos(a) * (.1 + v * .1) - .015).applyQuaternion(Qc).add(nk)
+      const wind = v * v; q.y += -.005 - v * len; q.z -= wind * (.1 + .045 * Math.sin(time * 1.7 + u * 5 + v * 4)); q.x += wind * .03 * Math.sin(time * 1.3 + v * 5 + u * 3)
+      q.z += Math.sin(u * 22) * .012 * v; p.setXYZ(i, q.x, max(.03, q.y), q.z)
+    }
+    p.needsUpdate = true; cape.computeVertexNormals()
+  }
   const glove = `col = mix(uLow * 1.35, uSkin, step(.079, vP.y)); float t = step(abs(vP.y - .076), .004); col = mix(col, uAcc, t); glow += uAcc * t * .5;`
   const hands = [1, -1].map((s) => ({ fist: solid(handGeo('fist', s), mat('hand', glove)), open: solid(handGeo('open', s), mat('hand', glove)) }))
   const feet = [1, -1].map(() => solid(shoeGeo(), mat('shoe', `float so = step(vP.y, -.05); col = mix(uLow * 1.5, vec3(.82, .87, .95), so); float t = step(abs(vP.y + .046), .004) + step(abs(vP.z - .03 - vP.y * .5), .007) * step(vP.y, -.005) * (1. - so); col = mix(col, uAcc, clamp(t, 0., 1.)); glow += uAcc * clamp(t, 0., 1.) * .5; col = mix(col, uLow, step(.03, vP.y));`)))
@@ -298,9 +354,11 @@ export function makeHuman(o: HumanOpts) {
       set(0, P, Qp); set(1, mid, Qc); set(2, nk, Qh)
       head.position.copy(hp); head.quaternion.copy(Qh)
       uni.uPulse.value = .3 + .18 * Math.sin(time * 3.2)
+      drape(nk, Qc, time)
       const out = S.map((q, i) => {
         const u = swing(Qc, D[i], q.sh, q.elbow), f = swing(u, D[i], q.elbow, q.wrist), t = swing(Qp, DOWN, q.hip, q.knee), s = swing(t, DOWN, q.knee, q.ankle)
         set(3 + i, q.sh, u); set(5 + i, q.elbow, f); set(7 + i, q.hip, t); set(9 + i, q.knee, s)
+        if (pads[i]) { pads[i].position.copy(q.sh).add(new T.Vector3((i ? -1 : 1) * .004, .03, 0).applyQuaternion(Qc)); pads[i].quaternion.copy(Qc).multiply(new T.Quaternion().setFromEuler(new T.Euler(0, i ? Math.PI : 0, (i ? -1 : 1) * -.32, 'ZYX'))) }
         feet[i].position.copy(q.ankle); feet[i].rotation.copy(q.foot)
         const ground = q.wrist.y < .12 && !o.fist, wall = false, h = hands[i], use = o.fist ? h.fist : h.open
         h.fist.visible = !!o.fist; h.open.visible = !o.fist

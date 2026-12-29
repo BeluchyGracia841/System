@@ -3,6 +3,7 @@ import { addDays, diff, weekday } from './dates'
 import { buildMeals } from './nutrition'
 import { buildRecovery, buildWorkout, weekOf } from './training'
 import { BOSSES, hasSkill, keyGoal, makeUrgent, mult, nextBoss, type Boss } from './game'
+import { FORMS, formOf, talk } from './avatar'
 import { m } from '../i18n'
 import type { Day, Profile, Quest, State, StatKey, SysMsg } from './types'
 
@@ -18,6 +19,7 @@ let mid = Date.now()
 export const say = (s: State, tone: SysMsg['tone'], title: string, ...lines: string[]) => { s.msgs.push({ id: ++mid, tone, title, lines }) }
 
 export function gainXp(s: State, n: number, stat?: StatKey) {
+  const form = formOf(s.level)
   s.xp += Math.round(n * mult(s, stat))
   if (stat) s.stats[stat] += 1
   while (s.xp >= need(s.level)) {
@@ -26,6 +28,7 @@ export function gainXp(s: State, n: number, stat?: StatKey) {
     if (r) { s.gold += 200; s.restPass++; unlock(s, r.name); say(s, 'level', m('Rang {0} atteint', r.r), m('Tu es maintenant « {0} ».', r.name), '+200 or, +1 passe de repos', '+3 points d’attribut') }
     else say(s, 'level', m('Niveau {0}', s.level), 'Ton corps a changé. Le Système l’a vu.', '+3 points d’attribut, +10 or')
   }
+  if (s.start && formOf(s.level) > form) say(s, 'avatar', m('Nouvelle forme : {0}', FORMS[formOf(s.level)].name), ...talk('form', s, Object.keys(s.days).sort().at(-1) ?? s.start))
 }
 export function unlock(s: State, t: string) { if (!s.titles.includes(t)) s.titles.push(t) }
 
@@ -102,6 +105,7 @@ export function rollover(s: State, today: string) {
       'Ne saute aucun repas pour compenser. Exécute le plan, c’est tout.')
   }
   s.days[today] = createDay(s, today, failed > 0)
+  if (failed) { say(s, 'avatar', failed >= 3 ? 'Ton avatar t’attendait' : 'Ton avatar te parle', ...talk(failed >= 3 ? 'comeback' : 'missed', s, today)); s.talks++ }
 }
 
 export function excuse(s: State, today: string, reason: string) {
@@ -124,7 +128,7 @@ export function rebuildToday(s: State, today: string) {
   if (old.quests.find((q) => q.id === 'training')?.paid) { n.workout = old.workout; n.workoutName = old.workoutName }
   n.meals = n.meals.map((m) => { const o = old.meals.find((x) => x.id === m.id); return o?.done ? o : m })
   const mq = n.quests.find((q) => q.id === 'meals')!; mq.cur = n.meals.filter((m) => m.done).length
-  n.xp = old.xp; n.gate = old.gate; if (old.urgent) n.urgent = old.urgent; n.walkStart = old.walkStart; s.days[today] = n
+  n.xp = old.xp; n.mood = old.mood; n.note = old.note; n.gate = old.gate; if (old.urgent) n.urgent = old.urgent; n.walkStart = old.walkStart; s.days[today] = n
 }
 export const bmiNow = (s: State) => bmi(currentWeight(s), s.profile!.height)
 

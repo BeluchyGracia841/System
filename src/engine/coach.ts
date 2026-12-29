@@ -19,8 +19,10 @@ export const REST_LINES = ['Respire. Tu repars au signal.', 'Bois une gorgée. R
 
 let on = true
 export const setVoice = (v: boolean) => { on = v; if (!v && 'speechSynthesis' in window) speechSynthesis.cancel() }
-export function speak(t: string) {
-  if (!on || !('speechSynthesis' in window)) return
+/** Lit plusieurs phrases à la suite. `force` : demande explicite, même si la voix est coupée. */
+export const speakAll = (l: string[], force = false) => speak(l.map((x) => say(x)).join(' '), force)
+export function speak(t: string, force = false) {
+  if ((!on && !force) || !('speechSynthesis' in window)) return
   speechSynthesis.cancel()
   const u = new SpeechSynthesisUtterance(say(t))
   const code = { fr: 'fr', en: 'en', es: 'es', ht: 'fr' }[getLang()] // aucune voix créole dans les navigateurs

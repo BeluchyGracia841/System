@@ -31,6 +31,13 @@ npm run dev
 | `src/three/human.ts` | Corps et visage du personnage |
 | `src/i18n/dict.ts` | Traductions |
 
+## Avatar et thème
+
+- `src/engine/avatar.ts` : formes par rang, humeur, souvenirs et paroles. Les souvenirs viennent de l'historique, rien n'est inventé.
+- `src/engine/feats.ts` : hauts faits, rapport du lundi, lettres au futur toi.
+- `src/three/human.ts` : tenues (`GEAR`), coiffures, cape, couronne.
+- Couleurs claires et sombres : variables en tête du bloc « v2 » de `src/styles.css`.
+
 ## Traduire
 
 Les écrans s'écrivent en français : le texte français sert de clé dans `src/i18n/dict.ts`. Pour un texte avec des valeurs : `m('Niveau {0}', n)`. `npm test` échoue si une traduction manque.
@@ -45,3 +52,4 @@ Les écrans s'écrivent en français : le texte français sert de clé dans `src
 ## Règles de sécurité à garder
 
 Pas de déficit calorique avant 18 ans, en cas de grossesse ou de trouble alimentaire. Jamais sous le métabolisme de base. Plan doux sans avis médical quand il est demandé. Aucune pénalité ne touche à la nourriture. L'app ne remplace pas un médecin.
+- L'avatar ne parle jamais de poids, et ne pousse jamais quelqu'un qui signale une douleur, une maladie ou qui va mal.

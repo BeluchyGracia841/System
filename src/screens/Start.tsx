@@ -1,12 +1,12 @@
 import { lazy, Suspense, useState } from 'react'
 import { sfx } from '../engine/coach'
 import { enterDemo } from '../lib/store'
-import { LangPicker } from '../ui/kit'
+import { LangPicker, ThemeToggle } from '../ui/kit'
 const Viewer = lazy(() => import('../three/Viewer'))
 export default function Start({ onStart, onImport }: { onStart: () => void; onImport: (f: File) => void }) {
   const [ask, setAsk] = useState(false)
   return <main className="start">
-    <div className="start-l"><LangPicker /></div>
+    <div className="start-l"><LangPicker /><ThemeToggle /></div>
     <div className="start-fig"><Suspense fallback={null}><Viewer accent="#4fb4ff" label="Joueur" spin sex="h" /></Suspense></div>
     <div className="start-t">
       {!ask ? <><h1>Le plus faible peut devenir le plus fort.</h1>

@@ -3,9 +3,11 @@ import { guessShape } from './body'
 import { addDays } from './dates'
 import { applyEval } from './evaluation'
 import { createDay, rollover, settle } from './quests'
+import { checkFeats, weekly } from './feats'
 import { blankState } from './state'
 import type { Profile, State } from './types'
 
+const NOTES: Record<number, [number, string]> = { 0: [2, 'J’ai le souffle court après deux étages. Ça doit changer.'], 24: [2, 'Deux jours ratés. Je m’en veux un peu.'], 44: [5, 'J’ai monté les quatre étages sans m’arrêter !'], 70: [4, 'Mes jambes tiennent mieux. Je dors bien.'] }
 /** Joueur fictif avec 89 jours d'historique : le bilan du mois 3 tombe demain. */
 export function demoState(today: string): State {
   const s = blankState(true)
@@ -28,8 +30,10 @@ export function demoState(today: string): State {
     if (i % 7 === 6) s.weights.push({ date: d, kg: +(92 - i * .078 + Math.sin(i) * .35).toFixed(1) })
     if (i === 30) applyEval(s, { date: d, month: 1, weight: 89.6, waist: 98, shape: { shoulder: shape.shoulder - .001, waist: shape.waist - .007, hip: shape.hip - .004 }, pushups: 10, squats: 26, plank: 35 })
     if (i === 60) applyEval(s, { date: d, month: 2, weight: 87.2, waist: 95.5, shape: { shoulder: shape.shoulder, waist: shape.waist - .014, hip: shape.hip - .008 }, pushups: 15, squats: 33, plank: 55 })
+    const note = NOTES[i]; if (note) { day.mood = note[0]; day.note = note[1] }
     rollover(s, addDays(d, 1))
   }
-  s.msgs = []; s.keys = 2; s.points = 6; s.job = undefined; s.shadows = ['cendres', 'rouille', 'os']
+  s.breaths = 3; s.letters = [{ date: s.start, due: addDays(today, 1), text: 'Si tu lis ceci, c’est que tu n’as pas lâché. Merci d’avoir tenu.' }]
+  checkFeats(s); weekly(s, today); s.msgs = []; s.keys = 2; s.points = 6; s.job = undefined; s.shadows = ['cendres', 'rouille', 'os']
   return s
 }

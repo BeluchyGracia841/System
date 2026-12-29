@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Muscle } from '../data/exercises'
 import { ANIMS, duration } from './anims'
+import { lookOf } from '../engine/avatar'
 import { get } from '../lib/store'
 import type { HumanOpts } from './human'
 import { makeFigure, type Rig } from './figure'
@@ -56,23 +57,25 @@ export function frame(cam: T.PerspectiveCamera, rig: Rig, angle = 52) {
 
 let shared: { r: T.WebGLRenderer; cache: Map<string, string> } | undefined
 const studio = () => { if (!shared) { const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); shared = { r, cache: new Map() } } return shared }
-const sexNow = () => get().profile?.sex ?? 'h'
+/** Le personnage du Joueur : teint, coiffure et tenue de son rang. */
+export const me = (o: { look?: string } = {}) => (get().profile && (!o.look || o.look === 'hunter') ? lookOf(get()) : { sex: get().profile?.sex ?? ('h' as const) })
+const clean = <X extends object>(o: X) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as X
 /** Vignettes : un seul contexte WebGL pour toute la bibliothèque. */
 export function thumb(id: string, accent: string, muscles: Muscle[], at = .5): string {
-  const S = studio(), k = id + accent + at + sexNow(), hit = S.cache.get(k); if (hit) return hit
+  const S = studio(), who = me(), k = id + accent + at + JSON.stringify(who), hit = S.cache.get(k); if (hit) return hit
   S.r.setSize(320, 320, false)
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .1, 30); lights(scene, accent)
-  const rig = makeFigure(id, { accent, muscles, sex: sexNow() }); scene.add(rig.root)
+  const rig = makeFigure(id, { accent, muscles, ...who }); scene.add(rig.root)
   frame(cam, rig); rig.update(midTime(id, at)); S.r.render(scene, cam)
   const url = S.r.domElement.toDataURL('image/webp', .85); rig.dispose(); S.cache.set(k, url); return url
 }
 /** Portrait en pied ou en buste, pour les silhouettes, les gardiens et les ombres. */
-export function portrait(o: HumanOpts & { bust?: boolean; front?: boolean }): string {
-  const S = studio(), k = JSON.stringify(o), hit = S.cache.get(k); if (hit) return hit
+export function portrait(q: HumanOpts & { bust?: boolean; front?: boolean; pose?: string }): string {
+  const o = { ...me(q), ...clean(q) }, S = studio(), k = JSON.stringify(o), hit = S.cache.get(k); if (hit) return hit
   const w = o.bust ? 360 : 300, h = o.bust ? 360 : 620
   S.r.setSize(w, h, false)
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(24, w / h, .1, 30); lights(scene, o.accent)
-  const rig = makeFigure('idle', { sex: sexNow(), ...o }); scene.add(rig.root); rig.update(0)
+  const rig = makeFigure(q.pose ?? 'idle', o); scene.add(rig.root); rig.update(0)
   if (o.bust) { cam.position.set(.55, 1.5, 2.25); cam.lookAt(0, 1.5, 0) } else { cam.position.set(o.front ? 0 : .9, 1.0, o.front ? 4.75 : 4.65); cam.lookAt(0, .9, 0) }
   S.r.render(scene, cam); const url = S.r.domElement.toDataURL('image/webp', .88); rig.dispose(); S.cache.set(k, url); return url
 }

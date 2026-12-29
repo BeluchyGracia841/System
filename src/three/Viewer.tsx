@@ -5,18 +5,17 @@ import type { Muscle } from '../data/exercises'
 import type { MealItem, Shape } from '../engine/types'
 import { makeFigure } from './figure'
 import { makePlate } from './plate'
-import type { Look } from './human'
-import { get } from '../lib/store'
-import { aura, floor, frame, lights } from './stage'
+import type { HumanOpts, Look } from './human'
+import { aura, floor, frame, lights, me } from './stage'
 
-interface Props { exercise?: string; plate?: MealItem[]; accent: string; muscles?: Muscle[]; paused?: boolean; runKey?: string | number; label: string; className?: string; spin?: boolean; shape?: Shape; look?: Look; crest?: number; sex?: 'h' | 'f' }
+interface Props { exercise?: string; plate?: MealItem[]; accent: string; muscles?: Muscle[]; paused?: boolean; runKey?: string | number; label: string; className?: string; spin?: boolean; shape?: Shape; look?: Look; crest?: number; sex?: 'h' | 'f'; wear?: Partial<HumanOpts> }
 
-export default function Viewer({ exercise, plate, accent, muscles, paused, runKey, label, className = '', spin, shape, look, crest, sex }: Props) {
+export default function Viewer({ exercise, plate, accent, muscles, paused, runKey, label, className = '', spin, shape, look, crest, sex, wear }: Props) {
   const host = useRef<HTMLDivElement>(null), pausedRef = useRef(paused), clock = useRef(0)
   const [fail, setFail] = useState(false)
   pausedRef.current = paused
   useEffect(() => { clock.current = 0 }, [runKey, exercise])
-  const key = plate ? JSON.stringify(plate) : JSON.stringify([exercise, shape, look, crest, sex])
+  const key = plate ? JSON.stringify(plate) : JSON.stringify([exercise, shape, look, crest, sex, wear, me({ look })])
   useEffect(() => {
     const el = host.current!
     let r: T.WebGLRenderer
@@ -30,7 +29,7 @@ export default function Viewer({ exercise, plate, accent, muscles, paused, runKe
     let turn: ((t: number) => void) | undefined, mana: ReturnType<typeof aura> | undefined
     let rig: ReturnType<typeof makeFigure> | undefined, dish: ReturnType<typeof makePlate> | undefined
     if (plate) { dish = makePlate(plate); scene.add(dish.root); ctl.autoRotate = true; ctl.autoRotateSpeed = 1.2 }
-    else { rig = makeFigure(exercise ?? 'idle', { accent, muscles, shape, look, crest, sex: sex ?? get().profile?.sex ?? 'h' }); scene.add(rig.root); turn = floor(scene, accent); mana = aura(scene, accent); if (spin) { ctl.autoRotate = true; ctl.autoRotateSpeed = 1.6 } }
+    else { rig = makeFigure(exercise ?? 'idle', { accent, muscles, crest, look, ...me({ look }), ...(shape && { shape }), ...(sex && { sex }), ...wear }); scene.add(rig.root); turn = floor(scene, accent); mana = aura(scene, accent); if (spin) { ctl.autoRotate = true; ctl.autoRotateSpeed = 1.6 } }
     let moved = false; ctl.addEventListener('start', () => { moved = true; ctl.autoRotate = false })
     const fit = () => {
       const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return

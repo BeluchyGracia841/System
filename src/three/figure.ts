@@ -14,10 +14,15 @@ const mix = (a: Full, b: Full, k: number): Full => {
   return { p: v(a.p, b.p), t: n(a.t, b.t), c: n(a.c, b.c), tw: n(a.tw, b.tw), hd: n(a.hd, b.hd), h: v(a.h, b.h), hl: v(a.hl, b.hl), f: v(a.f, b.f), fl: v(a.fl, b.fl), fp: n(a.fp, b.fp), fpl: n(a.fpl, b.fpl), abs: a.abs }
 }
 
+/** Attitudes de l'avatar : épuisé après des échecs, fier après une série. */
+const MOODS: Record<string, Anim> = {
+  fatigue: { keys: [[{ p: [.9, -.02], t: 9, c: 16, hd: 20, hs: [.02, -.5, .12], f: [.12, .08, 0] }, 2.6, .2], [{ p: [.89, -.02], t: 11, c: 20, hd: 25, hs: [.02, -.5, .13], f: [.12, .08, 0] }, 2.6, .2]] },
+  fier: { ep: [1, .1, -.3], keys: [[{ p: [.955, 0], t: -3, c: -6, hd: -5, hs: [.07, -.4, .0], f: [.17, .08, 0] }, 2.4, .2], [{ p: [.96, 0], t: -4, c: -9, hd: -7, hs: [.07, -.4, -.01], f: [.17, .08, 0] }, 2.4, .2]] },
+}
 export interface Rig { root: T.Group; update: (time: number) => void; box: T.Box3; dispose: () => void }
 
 export function makeFigure(id: string, o: HumanOpts): Rig {
-  const anim: Anim = ANIMS[id] ?? { keys: [[{ p: [.94, 0], t: 1, hs: [.09, -.52, .03], f: [.13, .08, 0] }, 2], [{ p: [.945, 0], t: 0, hs: [.095, -.515, .03], f: [.13, .08, 0] }, 2]] }
+  const anim: Anim = ANIMS[id] ?? MOODS[id] ?? { keys: [[{ p: [.94, 0], t: 1, hs: [.09, -.52, .03], f: [.13, .08, 0] }, 2], [{ p: [.945, 0], t: 0, hs: [.095, -.515, .03], f: [.13, .08, 0] }, 2]] }
   const keys = anim.keys.map(([q, m, h]) => ({ q: full(q), m, h: h ?? 0 })), total = duration(anim)
   const root = new T.Group(), trash: { dispose(): void }[] = []
   const keep = <X extends { dispose(): void }>(x: X) => { trash.push(x); return x }
@@ -26,7 +31,7 @@ export function makeFigure(id: string, o: HumanOpts): Rig {
   const steel = keep(new T.MeshStandardMaterial({ color: '#8c98ad', roughness: .35, metalness: .75 }))
   const obj = keep(new T.MeshStandardMaterial({ color: '#27334f', roughness: .8 }))
   const mesh = (g: T.BufferGeometry, m: T.Material, parent: T.Object3D = root) => { keep(g); const x = new T.Mesh(g, m); x.castShadow = true; parent.add(x); return x }
-  const human = makeHuman({ ...o, fist: (!!anim.hand && anim.hand !== 'band') || id === 'boxe' || !!o.fist })
+  const human = makeHuman({ ...o, bare: !!ANIMS[id], fist: (!!anim.hand && anim.hand !== 'band') || id === 'boxe' || id === 'fier' || !!o.fist })
   root.add(human.group); trash.push(human)
 
   // Accessoires tenus
