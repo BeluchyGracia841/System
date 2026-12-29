@@ -1,0 +1,26 @@
+import { defineConfig, type Plugin } from 'vite'
+import react from '@vitejs/plugin-react'
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+
+/** Génère dist/sw.js avec la liste exacte des fichiers à garder hors-ligne. */
+function serviceWorker(): Plugin {
+  return {
+    name: 'eveil-sw',
+    apply: 'build',
+    closeBundle() {
+      const assets = readdirSync('dist/assets')
+        .filter((f) => !f.endsWith('.woff'))
+        .map((f) => `/assets/${f}`)
+      const files = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', ...assets]
+      const version = createHash('sha1').update(files.join() + readFileSync('dist/index.html') + readFileSync('scripts/sw.template.js')).digest('hex').slice(0, 10)
+      const src = readFileSync('scripts/sw.template.js', 'utf8')
+      writeFileSync('dist/sw.js', src.replace('__VERSION__', version).replace('__FILES__', JSON.stringify(files)))
+    },
+  }
+}
+
+export default defineConfig({
+  plugins: [react(), serviceWorker()],
+  build: { chunkSizeWarningLimit: 900 },
+})

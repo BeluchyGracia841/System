@@ -1,0 +1,44 @@
+export type Sex = 'h' | 'f'
+export type Goal = 'seche' | 'athletique' | 'muscle'
+export type StatKey = 'force' | 'endurance' | 'agilite' | 'vitalite' | 'volonte'
+
+export interface Shape { shoulder: number; waist: number; hip: number }
+
+export interface Profile {
+  name: string; sex: Sex; age: number; height: number; weight: number; waist?: number
+  health: string[]; medicalOk: boolean; guardianOk: boolean
+  goal: Goal; why: string; goalShape?: Shape; goalPhoto?: string
+  place: 'maison' | 'gym' | 'deux'; equipment: string[]; customEquipment: string[]; equipmentPhotos: string[]
+  days: number[]; minutes: number; wake: string; sleep: string; train: string; experience: 0 | 1 | 2
+  foods: string[]; avoid: string[]; budget: 1 | 2 | 3; snack: boolean
+}
+export interface Quest {
+  id: string; kind: 'training' | 'walk' | 'meals' | 'water' | 'sleep' | 'mobility' | 'weigh' | 'penalty'
+  title: string; detail: string; cur: number; target: number; unit: string; step: number
+  xp: number; stat: StatKey; mandatory: boolean; paid: boolean
+}
+export interface Block { ex: string; sets: number; reps: number; time: boolean; rest: number; phase: 'warm' | 'main' | 'cardio' | 'cool' }
+export interface MealItem { food: string; grams: number }
+export interface Meal {
+  id: string; slot: string; time: string; title: string; items: MealItem[]
+  kcal: number; prot: number; done: boolean; free?: boolean; variant: number
+}
+export interface Day {
+  date: string; status: 'open' | 'complete' | 'failed' | 'excused'
+  quests: Quest[]; workout: Block[]; workoutName: string; meals: Meal[]
+  xp: number; walkStart?: number; excuse?: string; feedback?: string
+}
+export interface Eval {
+  date: string; month: number; weight: number; waist?: number; photo?: string; shape?: Shape
+  pushups?: number; squats?: number; plank?: number
+  adherence?: number; grade?: 'S' | 'A' | 'B' | 'C'; verdict?: string; notes?: string[]; reward?: number
+}
+export interface SysMsg { id: number; tone: 'info' | 'reward' | 'penalty' | 'level'; title: string; lines: string[] }
+export interface State {
+  v: 1; demo: boolean; offset: number; profile: Profile | null; start: string
+  xp: number; level: number; gold: number; stats: Record<StatKey, number>
+  streak: number; bestStreak: number; days: Record<string, Day>; evals: Eval[]
+  weights: { date: string; kg: number }[]; intensity: number; kcalAdj: number; walkAdj: number
+  owned: string[]; aura: string; title: string; titles: string[]; restPass: number; freeMeal: number
+  voice: boolean; msgs: SysMsg[]; lastExport?: string
+}
