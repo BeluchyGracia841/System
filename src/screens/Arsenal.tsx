@@ -1,9 +1,10 @@
+import { load3d } from '../three/load'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { available, EQUIPMENT, EXERCISES, PATTERN_NAMES, type Exercise } from '../data/exercises'
 import { m, t } from '../i18n'
 import type { State } from '../engine/types'
 import { auraColor, Chip, Modal } from '../ui/kit'
-const Viewer = lazy(() => import('../three/Viewer'))
+const Viewer = lazy(load3d)
 const GROUPS = [...new Set(EXERCISES.map((e) => PATTERN_NAMES[e.pattern]))]
 
 function Thumb({ e, color }: { e: Exercise; color: string }) {

@@ -1,3 +1,4 @@
+import { load3d } from '../three/load'
 import { HeartHandshake, Lock, Share2, Wind } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { firstShape, FORMS, formOf, HAIRS, moodOf, shapeOf, SKINS, skinOf, STYLES, talk, totals, type Talk as Kind } from '../engine/avatar'
@@ -10,7 +11,7 @@ import { today, update } from '../lib/store'
 import Breath from '../ui/Breath'
 import { auraColor, Bar, Body, Modal, Panel } from '../ui/kit'
 import Talk from '../ui/Talk'
-const Viewer = lazy(() => import('../three/Viewer'))
+const Viewer = lazy(load3d)
 const ASK: [Kind, string][] = [['motive', 'Motive-moi'], ['origins', 'Rappelle-moi mes débuts'], ['quit', 'J’ai envie d’abandonner'], ['proud', 'J’ai réussi aujourd’hui'], ['low', 'Je vais mal']]
 export const MOODS = ['À plat', 'Bof', 'Correct', 'Bien', 'En feu']
 

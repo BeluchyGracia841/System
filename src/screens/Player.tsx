@@ -1,3 +1,4 @@
+import { load3d } from '../three/load'
 import { BrainCircuit, Dumbbell, Footprints, HeartPulse, Plus, Wind } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { isLimited } from '../engine/body'
@@ -15,7 +16,7 @@ import { warm } from '../lib/vision'
 import { EquipmentForm, FoodForm, TimeForm } from '../ui/forms'
 import { InstallPanel, VoicePanel } from '../ui/Voice'
 import { AURAS, auraColor, Bar, Body, LangPicker, Modal, Panel, ThemePicker } from '../ui/kit'
-const Viewer = lazy(() => import('../three/Viewer'))
+const Viewer = lazy(load3d)
 export type Edit = 'equip' | 'food' | 'time' | null
 const STATS = [['force', 'Force', Dumbbell], ['endurance', 'Endurance', Wind], ['agilite', 'Agilité', Footprints], ['vitalite', 'Vitalité', HeartPulse], ['volonte', 'Volonté', BrainCircuit]] as const
 

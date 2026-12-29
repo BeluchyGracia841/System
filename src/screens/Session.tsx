@@ -1,3 +1,4 @@
+import { load3d } from '../three/load'
 import { talk } from '../engine/avatar'
 import { after, before, mentorOf } from '../engine/mentors'
 import Mentor from '../ui/Mentor'
@@ -16,7 +17,7 @@ import { film, gainXp, say } from '../engine/quests'
 import { lessonWorkout } from '../engine/lessons'
 import { m } from '../i18n'
 import { auraColor, Bar, Body, Modal } from '../ui/kit'
-const Viewer = lazy(() => import('../three/Viewer'))
+const Viewer = lazy(load3d)
 const PH = { warm: 'Échauffement', posture: 'Hauteur et posture', main: 'Force', cardio: 'Cardio', cool: 'Retour au calme' }
 interface Step { b: Block; bi: number; set: number }
 

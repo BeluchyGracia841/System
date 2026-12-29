@@ -1,8 +1,9 @@
+import { load3d } from '../three/load'
 import { lazy, Suspense, useState } from 'react'
 import { sfx } from '../engine/coach'
 import { enterDemo } from '../lib/store'
 import { LangPicker, ThemeToggle } from '../ui/kit'
-const Viewer = lazy(() => import('../three/Viewer'))
+const Viewer = lazy(load3d)
 export default function Start({ onStart, onImport }: { onStart: () => void; onImport: (f: File) => void }) {
   const [ask, setAsk] = useState(false)
   return <main className="start">

@@ -1,3 +1,4 @@
+import { load3d } from '../three/load'
 import { Pause, Play, RotateCcw, SkipForward, Volume2, VolumeX, X } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { speakAll } from '../engine/coach'
@@ -8,7 +9,7 @@ import { EX } from '../data/exercises'
 import { tr } from '../i18n'
 import { hold, hush, talking } from '../lib/voice'
 import { update } from '../lib/store'
-const Viewer = lazy(() => import('../three/Viewer'))
+const Viewer = lazy(load3d)
 
 /** Durée d'un plan : le temps de lire la phrase à voix haute. */
 const long = (t: string) => Math.max(3.4, tr(t).length / 12.5 + 1.3)

@@ -1,3 +1,4 @@
+import { load3d } from '../three/load'
 import { Check, RefreshCw, ShoppingBasket } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { CAT_NAMES, FOOD, FORBIDDEN } from '../data/foods'
@@ -8,7 +9,7 @@ import { locale, m } from '../i18n'
 import type { State } from '../engine/types'
 import { today, update } from '../lib/store'
 import { auraColor, Modal, Panel } from '../ui/kit'
-const Viewer = lazy(() => import('../three/Viewer'))
+const Viewer = lazy(load3d)
 
 export default function Nutrition({ s, onFood }: { s: State; onFood: () => void }) {
   const t = today(s), d = s.days[t], p = s.profile!, kg = currentWeight(s), gentle = isGentle(p), e = energy(p, kg, s.kcalAdj)

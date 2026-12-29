@@ -1,3 +1,4 @@
+import { load3d } from '../three/load'
 import { Check, Clock, Minus, Play, Plus, ShieldAlert, Flame, Zap } from 'lucide-react'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { currentWeight, isLimited } from '../engine/body'
@@ -18,7 +19,7 @@ import { EX } from '../data/exercises'
 import { gateLock, gateName, nextBoss, power } from '../engine/game'
 import { locale, m } from '../i18n'
 import { auraColor, Bar, Body, Modal, Panel } from '../ui/kit'
-const Viewer = lazy(() => import('../three/Viewer'))
+const Viewer = lazy(load3d)
 const n1 = (x: number) => x.toLocaleString(locale(), { maximumFractionDigits: 2 })
 
 function Countdown() {
