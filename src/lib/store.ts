@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { addDays, iso } from '../engine/dates'
 import { demoState } from '../engine/demo'
-import { rollover, settle } from '../engine/quests'
+import { rebuildToday, rollover, settle } from '../engine/quests'
 import { blankState } from '../engine/state'
 import type { State } from '../engine/types'
 
@@ -10,8 +10,11 @@ const read = (k: string): State | null => { try { const t = localStorage.getItem
 
 let state: State = localStorage.getItem('eveil-mode') === 'demo' ? read(DEMO) ?? blankState() : read(KEY) ?? blankState()
 export let saveError = false
+/** Une partie créée avant les donjons doit recalculer sa journée. */
+let stale = !!state.profile && !!state.days[addDays(iso(new Date()), state.offset)] && !localStorage.getItem('eveil-v2')
 const subs = new Set<() => void>()
-const emit = () => subs.forEach((f) => f())
+let version = 0
+const emit = () => { version++; subs.forEach((f) => f()) }
 
 function save() {
   try { localStorage.setItem(state.demo ? DEMO : KEY, JSON.stringify(state)); saveError = false } catch { saveError = true }
@@ -23,8 +26,12 @@ export function update(fn: (s: State) => void) {
   const d = n.days[today(n)]; if (d) settle(n, d)
   state = n; save(); emit()
 }
-export function tick() { if (state.profile && !state.days[today()]) update((s) => rollover(s, today(s))) }
-export function useStore() { return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, get) }
+export function rebuild() { if (state.profile && state.days[today()]) update((s) => rebuildToday(s, today(s))) }
+export const refresh = () => emit()
+export function tick() {
+  if (stale) { stale = false; localStorage.setItem('eveil-v2', '1'); rebuild() }
+  if (state.profile && !state.days[today()]) update((s) => rollover(s, today(s))) }
+export function useStore() { useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, () => version); return state }
 
 export function enterDemo() { state = demoState(iso(new Date())); localStorage.setItem('eveil-mode', 'demo'); save(); emit() }
 export function exitDemo() { localStorage.removeItem('eveil-mode'); localStorage.removeItem(DEMO); state = read(KEY) ?? blankState(); emit(); tick() }

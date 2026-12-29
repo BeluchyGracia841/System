@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 
 /** Génère dist/sw.js avec la liste exacte des fichiers à garder hors-ligne. */
@@ -20,7 +21,11 @@ function serviceWorker(): Plugin {
   }
 }
 
+/** Pré-empaqueté en développement, ce module aurait sa propre copie de la langue choisie. */
+const oneLanguage: Plugin = { name: 'eveil-lang', enforce: 'post', config(c) { const o = c.optimizeDeps; if (o?.include) o.include = o.include.map((x) => x.replace('@i18n/', 'react/')) } }
+
 export default defineConfig({
-  plugins: [react(), serviceWorker()],
+  plugins: [react({ jsxImportSource: '@i18n' }), oneLanguage, serviceWorker()],
+  resolve: { alias: { '@i18n': fileURLToPath(new URL('./src/i18n', import.meta.url)) } },
   build: { chunkSizeWarningLimit: 900 },
 })

@@ -1,5 +1,6 @@
 import { addDays, parse, shiftTime, weekday } from '../engine/dates'
 import { slots } from '../engine/nutrition'
+import { t as tl } from '../i18n'
 import type { State } from '../engine/types'
 import { getPhoto, setPhoto } from './photos'
 
@@ -33,6 +34,6 @@ export function calendar(s: State, from: string) {
     return ['BEGIN:VEVENT', `UID:${id}@eveil`, `DTSTAMP:${parse(from).toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART:${day}T${t(time)}`, `DTEND:${endDay}T${t(stop)}`,
       `RRULE:FREQ=${days ? `WEEKLY;BYDAY=${days.map((x) => BY[x]).join(',')}` : 'DAILY'};UNTIL=${end}T235959`, `SUMMARY:${name}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${name}`, 'TRIGGER:-PT5M', 'END:VALARM', 'END:VEVENT']
   }
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Eveil//FR', ...slots(p).flatMap((x) => ev(x.id, `Système · ${x.slot}`, x.time, 30)),
-    ...ev('train', 'Système · Entraînement', p.train, p.minutes, p.days), ...ev('sleep', 'Système · Au lit', p.sleep, 15), 'END:VCALENDAR'].join('\r\n')
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Eveil//FR', ...slots(p).flatMap((x) => ev(x.id, `${tl('Système')} · ${tl(x.slot)}`, x.time, 30)),
+    ...ev('train', `${tl('Système')} · ${tl('Entraînement')}`, p.train, p.minutes, p.days), ...ev('sleep', `${tl('Système')} · ${tl('Au lit')}`, p.sleep, 15), 'END:VCALENDAR'].join('\r\n')
 }

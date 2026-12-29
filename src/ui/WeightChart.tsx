@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { m as msg } from '../i18n'
 import { addDays, diff, fmt } from '../engine/dates'
 
 interface Props { start: string; points: { date: string; kg: number }[]; band: { slow: number; fast: number }[]; color: string }
@@ -14,16 +15,16 @@ export default function WeightChart({ start, points, band, color }: Props) {
   const step = hi - lo > 25 ? 10 : 5, ticks = Array.from({ length: Math.floor((hi - lo) / step) + 1 }, (_, i) => lo + i * step)
   const h = hov != null ? points[hov] : undefined, last = points.length - 1
   return <div className="chart">
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Poids de ${points[0]?.kg} à ${points[last]?.kg} kilos`} onPointerLeave={() => setHov(undefined)}
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={msg('Poids de {0} à {1} kg', points[0]?.kg ?? 0, points[last]?.kg ?? 0)} onPointerLeave={() => setHov(undefined)}
       onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(), mx = ((e.clientX - r.left) / r.width) * W; let b = 0; px.forEach((p, i) => { if (Math.abs(p[0] - mx) < Math.abs(px[b][0] - mx)) b = i }); setHov(b) }}>
       {ticks.map((t) => <g key={t}><line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="#1c2740" /><text x={L - 8} y={y(t) + 4} textAnchor="end">{t}</text></g>)}
-      {[0, 3, 6, 9, 12].map((m) => <text key={m} x={x(m * 30.4)} y={H - 6} textAnchor={m === 12 ? 'end' : m ? 'middle' : 'start'}>{m ? (W < 600 ? `M${m}` : `Mois ${m}`) : 'Départ'}</text>)}
+      {[0, 3, 6, 9, 12].map((m) => <text key={m} x={x(m * 30.4)} y={H - 6} textAnchor={m === 12 ? 'end' : m ? 'middle' : 'start'}>{m ? (W < 600 ? `M${m}` : msg('Mois {0}', m)) : 'Départ'}</text>)}
       <path d={area} fill="#8fa3c4" opacity=".16" />
       <polyline points={px.map((p) => p.join()).join(' ')} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" />
       {px.length > 0 && <circle cx={px[last][0]} cy={px[last][1]} r="5" fill={color} stroke="#0b1222" strokeWidth="2" />}
       {h && <><line x1={px[hov!][0]} x2={px[hov!][0]} y1={T} y2={H - B} stroke="#4a5b7c" /><circle cx={px[hov!][0]} cy={px[hov!][1]} r="5" fill={color} stroke="#0b1222" strokeWidth="2" /></>}
     </svg>
-    <p className="chart-read">{h ? `${fmt(h.date)} : ${h.kg} kg` : 'Ligne : ton poids en kg. Zone grise : fourchette réaliste prévue, pas une promesse.'}</p>
+    <p className="chart-read">{h ? `${fmt(h.date)} · ${h.kg} kg` : 'Ligne : ton poids en kg. Zone grise : fourchette réaliste prévue, pas une promesse.'}</p>
     <details><summary>Voir les valeurs</summary><table><tbody>{points.map((p, i) => <tr key={i}><td>{fmt(p.date)}</td><td>{p.kg} kg</td></tr>)}</tbody></table></details>
   </div>
 }

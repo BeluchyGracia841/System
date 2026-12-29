@@ -1,6 +1,8 @@
 import * as T from 'three'
 import type { Muscle } from '../data/exercises'
 import { ANIMS, duration } from './anims'
+import { get } from '../lib/store'
+import type { HumanOpts } from './human'
 import { makeFigure, type Rig } from './figure'
 
 export function lights(scene: T.Scene, accent: string) {
@@ -10,10 +12,38 @@ export function lights(scene: T.Scene, accent: string) {
   const rim = new T.DirectionalLight(accent, 3.2); rim.position.set(-3, 2.5, -3)
   scene.add(key, rim)
 }
+let runes: T.CanvasTexture | undefined
+/** Cercle d'invocation dessiné une fois, puis teinté par l'aura. */
+function circle() {
+  if (runes) return runes
+  const c = document.createElement('canvas'); c.width = c.height = 1024
+  const g = c.getContext('2d')!; g.translate(512, 512); g.strokeStyle = g.fillStyle = '#fff'
+  const ring = (r: number, w: number, o = 1) => { g.globalAlpha = o; g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke() }
+  ring(500, 5); ring(476, 2, .7); ring(390, 3, .8); ring(250, 2, .5); ring(236, 5, .5)
+  for (let k = 0; k < 120; k++) { g.save(); g.rotate((k / 120) * Math.PI * 2); g.globalAlpha = k % 10 ? .4 : 1; g.fillRect(-1.5, -474, 3, k % 10 ? 12 : 26); g.restore() }
+  // Signes inventés entre les deux grands anneaux
+  g.lineWidth = 4; g.globalAlpha = .75
+  for (let k = 0; k < 28; k++) { g.save(); g.rotate((k / 28) * Math.PI * 2); g.translate(0, -420); g.beginPath(); for (let q = 0; q < 4; q++) { const a = (k * 7 + q * 13) % 9, b = (k * 5 + q * 11) % 9; g.moveTo((a % 3) * 11 - 11, Math.floor(a / 3) * 13 - 13); g.lineTo((b % 3) * 11 - 11, Math.floor(b / 3) * 13 - 13) } g.stroke(); g.restore() }
+  g.globalAlpha = .5; g.lineWidth = 3
+  for (const o of [0, Math.PI / 4]) { g.beginPath(); for (let k = 0; k <= 4; k++) { const a = o + (k * Math.PI) / 2; g[k ? 'lineTo' : 'moveTo'](Math.cos(a) * 388, Math.sin(a) * 388) } g.stroke() }
+  runes = new T.CanvasTexture(c); runes.anisotropy = 4; return runes
+}
 export function floor(scene: T.Scene, accent: string) {
-  const disc = new T.Mesh(new T.CircleGeometry(1.7, 64), new T.MeshStandardMaterial({ color: '#060b16', roughness: .9 })); disc.rotation.x = -Math.PI / 2; disc.receiveShadow = true
-  scene.add(disc)
-  for (const [r, o] of [[1.7, .55], [1.2, .16]] as const) { const ring = new T.Mesh(new T.RingGeometry(r - .008, r, 96), new T.MeshBasicMaterial({ color: accent, transparent: true, opacity: o })); ring.rotation.x = -Math.PI / 2; ring.position.y = .002; scene.add(ring) }
+  const shade = new T.Mesh(new T.CircleGeometry(1.7, 48), new T.ShadowMaterial({ opacity: .55 })); shade.rotation.x = -Math.PI / 2; shade.position.y = -.002; shade.receiveShadow = true
+  const disc = new T.Mesh(new T.PlaneGeometry(3.1, 3.1), new T.MeshBasicMaterial({ map: circle(), color: accent, transparent: true, opacity: .6, blending: T.AdditiveBlending, depthWrite: false })); disc.rotation.x = -Math.PI / 2; disc.position.y = -.004
+  scene.add(shade, disc)
+  return (t: number) => { disc.rotation.z = t * .12 }
+}
+/** Particules de mana qui montent autour du personnage. */
+export function aura(scene: T.Scene, accent: string, n = 90) {
+  const p = new Float32Array(n * 3), r = new Float32Array(n)
+  for (let k = 0; k < n; k++) { const a = Math.random() * 6.28, d = .3 + Math.random() * 1.1; p.set([Math.cos(a) * d, Math.random() * 2.2, Math.sin(a) * d], k * 3); r[k] = Math.random() }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('r', new T.BufferAttribute(r, 1))
+  const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { t: { value: 0 }, c: { value: new T.Color(accent) }, h: { value: 500 } },
+    vertexShader: 'attribute float r; uniform float t, h; varying float a; void main(){ vec3 p = position; float y = mod(p.y + t * (.12 + r * .35), 2.2); p.x += sin(t * .8 + r * 40.) * .06; p.y = y; a = smoothstep(0., .25, y) * (1. - smoothstep(1.3, 2.2, y)); vec4 q = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * q; gl_PointSize = (.012 + r * .03) * h / -q.z; }',
+    fragmentShader: 'uniform vec3 c; varying float a; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(c, (1. - smoothstep(0., 1., d)) * a * .9); }' })
+  const pts = new T.Points(g, m); pts.frustumCulled = false; scene.add(pts)
+  return { tick: (t: number, h: number) => { m.uniforms.t.value = t; m.uniforms.h.value = h * 1.8 }, dispose: () => { g.dispose(); m.dispose() } }
 }
 /** Cadre le mouvement entier, vu de trois quarts. */
 export function frame(cam: T.PerspectiveCamera, rig: Rig, angle = 52) {
@@ -25,14 +55,25 @@ export function frame(cam: T.PerspectiveCamera, rig: Rig, angle = 52) {
 }
 
 let shared: { r: T.WebGLRenderer; cache: Map<string, string> } | undefined
+const studio = () => { if (!shared) { const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); shared = { r, cache: new Map() } } return shared }
+const sexNow = () => get().profile?.sex ?? 'h'
 /** Vignettes : un seul contexte WebGL pour toute la bibliothèque. */
 export function thumb(id: string, accent: string, muscles: Muscle[], at = .5): string {
-  if (!shared) { const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(320, 320); shared = { r, cache: new Map() } }
-  const k = id + accent + at, hit = shared.cache.get(k); if (hit) return hit
+  const S = studio(), k = id + accent + at + sexNow(), hit = S.cache.get(k); if (hit) return hit
+  S.r.setSize(320, 320, false)
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .1, 30); lights(scene, accent)
-  const rig = makeFigure(id, { accent, muscles }); scene.add(rig.root)
-  frame(cam, rig)
-  rig.update(midTime(id, at)); shared.r.render(scene, cam)
-  const url = shared.r.domElement.toDataURL('image/webp', .8); rig.dispose(); shared.cache.set(k, url); return url
+  const rig = makeFigure(id, { accent, muscles, sex: sexNow() }); scene.add(rig.root)
+  frame(cam, rig); rig.update(midTime(id, at)); S.r.render(scene, cam)
+  const url = S.r.domElement.toDataURL('image/webp', .85); rig.dispose(); S.cache.set(k, url); return url
+}
+/** Portrait en pied ou en buste, pour les silhouettes, les gardiens et les ombres. */
+export function portrait(o: HumanOpts & { bust?: boolean; front?: boolean }): string {
+  const S = studio(), k = JSON.stringify(o), hit = S.cache.get(k); if (hit) return hit
+  const w = o.bust ? 360 : 300, h = o.bust ? 360 : 620
+  S.r.setSize(w, h, false)
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(24, w / h, .1, 30); lights(scene, o.accent)
+  const rig = makeFigure('idle', { sex: sexNow(), ...o }); scene.add(rig.root); rig.update(0)
+  if (o.bust) { cam.position.set(.55, 1.5, 2.25); cam.lookAt(0, 1.5, 0) } else { cam.position.set(o.front ? 0 : .9, 1.0, o.front ? 4.75 : 4.65); cam.lookAt(0, .9, 0) }
+  S.r.render(scene, cam); const url = S.r.domElement.toDataURL('image/webp', .88); rig.dispose(); S.cache.set(k, url); return url
 }
 const midTime = (id: string, at: number) => { const a = ANIMS[id]; if (!a) return 0; const k0 = a.keys[0]; return at === .5 && !a.linear ? k0[1] + (k0[2] ?? 0) + a.keys[1][1] : duration(a) * at }

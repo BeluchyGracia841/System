@@ -26,6 +26,7 @@ export interface Meal {
 export interface Day {
   date: string; status: 'open' | 'complete' | 'failed' | 'excused'
   quests: Quest[]; workout: Block[]; workoutName: string; meals: Meal[]
+  gate?: string; urgent?: { from: number; to: number; done: boolean; block: Block }
   xp: number; walkStart?: number; excuse?: string; feedback?: string
 }
 export interface Eval {
@@ -33,12 +34,13 @@ export interface Eval {
   pushups?: number; squats?: number; plank?: number
   adherence?: number; grade?: 'S' | 'A' | 'B' | 'C'; verdict?: string; notes?: string[]; reward?: number
 }
-export interface SysMsg { id: number; tone: 'info' | 'reward' | 'penalty' | 'level'; title: string; lines: string[] }
+export interface SysMsg { id: number; tone: 'info' | 'reward' | 'penalty' | 'level' | 'awaken'; title: string; lines: string[] }
 export interface State {
   v: 1; demo: boolean; offset: number; profile: Profile | null; start: string
   xp: number; level: number; gold: number; stats: Record<StatKey, number>
   streak: number; bestStreak: number; days: Record<string, Day>; evals: Eval[]
   weights: { date: string; kg: number }[]; intensity: number; kcalAdj: number; walkAdj: number
   owned: string[]; aura: string; title: string; titles: string[]; restPass: number; freeMeal: number
+  points: number; keys: number; keyProg: number; shadows: string[]; job?: string; sound: boolean
   voice: boolean; msgs: SysMsg[]; lastExport?: string
 }

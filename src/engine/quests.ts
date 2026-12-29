@@ -2,6 +2,8 @@ import { bmi, currentWeight, energy, isBlocked, isGentle, isLimited, isMinor } f
 import { addDays, diff, weekday } from './dates'
 import { buildMeals } from './nutrition'
 import { buildRecovery, buildWorkout, weekOf } from './training'
+import { BOSSES, hasSkill, keyGoal, makeUrgent, mult, nextBoss, type Boss } from './game'
+import { m } from '../i18n'
 import type { Day, Profile, Quest, State, StatKey, SysMsg } from './types'
 
 export const need = (level: number) => 100 + level * 40
@@ -16,13 +18,13 @@ let mid = Date.now()
 export const say = (s: State, tone: SysMsg['tone'], title: string, ...lines: string[]) => { s.msgs.push({ id: ++mid, tone, title, lines }) }
 
 export function gainXp(s: State, n: number, stat?: StatKey) {
-  s.xp += n
+  s.xp += Math.round(n * mult(s, stat))
   if (stat) s.stats[stat] += 1
   while (s.xp >= need(s.level)) {
-    s.xp -= need(s.level); s.level++; s.gold += 10
+    s.xp -= need(s.level); s.level++; s.gold += 10; s.points += 3
     const r = RANKS.find((x) => x.from === s.level)
-    if (r) { s.gold += 200; s.restPass++; unlock(s, r.name); say(s, 'level', `Rang ${r.r} atteint`, `Tu es maintenant « ${r.name} ».`, '+200 or, +1 passe de repos') }
-    else say(s, 'level', `Niveau ${s.level}`, 'Tes efforts sont enregistrés.', '+10 or')
+    if (r) { s.gold += 200; s.restPass++; unlock(s, r.name); say(s, 'level', m('Rang {0} atteint', r.r), m('Tu es maintenant « {0} ».', r.name), '+200 or, +1 passe de repos', '+3 points d’attribut') }
+    else say(s, 'level', m('Niveau {0}', s.level), 'Ton corps a changé. Le Système l’a vu.', '+3 points d’attribut, +10 or')
   }
 }
 export function unlock(s: State, t: string) { if (!s.titles.includes(t)) s.titles.push(t) }
@@ -44,9 +46,9 @@ export function createDay(s: State, date: string, penalty = false): Day {
   add({ id: 'walk', kind: 'walk', title: 'Marche rapide', detail: 'Tu dois pouvoir parler, mais pas chanter.', target: walk, unit: 'min', step: 5, xp: 30, stat: 'endurance', mandatory: true })
   add({ id: 'meals', kind: 'meals', title: 'Repas du plan', detail: 'Chaque repas, à son heure. Aucun repas sauté.', target: meals.length, unit: 'repas', step: 0, xp: 30, stat: 'vitalite', mandatory: true })
   add({ id: 'water', kind: 'water', title: 'Hydratation', detail: 'Répartis l’eau sur la journée.', target: e.water, unit: 'L', step: 0.25, xp: 15, stat: 'vitalite', mandatory: true })
-  add({ id: 'sleep', kind: 'sleep', title: 'Sommeil de la nuit', detail: `Au lit à ${p.sleep}. ${isMinor(p) ? 'À ton âge, le corps grandit la nuit.' : 'Le muscle se construit la nuit.'}`, target: isMinor(p) ? 8.5 : 7, unit: 'h', step: 0.5, xp: 15, stat: 'volonte', mandatory: false })
+  add({ id: 'sleep', kind: 'sleep', title: 'Sommeil de la nuit', detail: m('Au lit à {0}. {1}', p.sleep, isMinor(p) ? 'À ton âge, le corps grandit la nuit.' : 'Le muscle se construit la nuit.'), target: isMinor(p) ? 8.5 : 7, unit: 'h', step: 0.5, xp: 15, stat: 'volonte', mandatory: false })
   if (weekday(date) === 0 && !isGentle(p)) add({ id: 'weigh', kind: 'weigh', title: 'Pesée du dimanche', detail: 'Le matin, à jeun, une seule fois par semaine.', target: 1, unit: 'pesée', step: 0, xp: 15, stat: 'volonte', mandatory: false })
-  return { date, status: 'open', quests: q, workout: w.blocks, workoutName: w.name, meals, xp: 0 }
+  return { date, status: 'open', quests: q, workout: w.blocks, workoutName: w.name, meals, xp: 0, urgent: training || s.demo ? makeUrgent(s, date, kg) : undefined }
 }
 
 export const questDone = (q: Quest) => q.cur >= q.target - 1e-6
@@ -62,7 +64,8 @@ export function settle(s: State, d: Day) {
     d.status = 'complete'; s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak)
     const bonus = 40 + Math.min(30, s.streak * 2)
     d.xp += bonus; s.gold += 10; gainXp(s, bonus, 'volonte')
-    say(s, 'reward', 'Journée validée', `+${bonus} XP, +10 or`, `Série : ${s.streak} jour${s.streak > 1 ? 's' : ''}. Demain, même exigence.`)
+    say(s, 'reward', 'Journée validée', m('+{0} XP, +10 or', bonus), m('Série : {0} j. Demain, même exigence.', s.streak))
+    if (++s.keyProg >= keyGoal(s)) { s.keyProg = 0; s.keys++; say(s, 'reward', 'Clé de donjon obtenue', 'Une porte s’est ouverte près de toi.', 'Entre quand tu es prêt.') }
     if (s.streak === 7) { unlock(s, 'Sept portes'); s.freeMeal++; say(s, 'reward', 'Titre débloqué : Sept portes', '7 jours sans faillir.', '+1 repas libre') }
     if (s.streak === 30) { unlock(s, 'Volonté de fer'); s.restPass++; say(s, 'reward', 'Titre débloqué : Volonté de fer', '30 jours sans faillir.', '+1 passe de repos') }
   }
@@ -89,12 +92,12 @@ export function rollover(s: State, today: string) {
     }
   }
   if (failed) {
-    const loss = Math.min(s.xp, Math.min(failed, 3) * 40)
+    const loss = Math.min(s.xp, Math.min(failed, 3) * (hasSkill(s, 'acier') ? 20 : 40))
     s.xp -= loss
     const was = s.streak; s.streak = 0
     if (failed >= 3) s.intensity = Math.max(-3, s.intensity - 1)
-    say(s, 'penalty', failed > 1 ? `${failed} jours manqués` : 'Quête quotidienne échouée',
-      `−${loss} XP. ${was ? `Ta série de ${was} jours est perdue.` : 'Aucune série en cours.'}`,
+    say(s, 'penalty', failed > 1 ? m('{0} jours manqués', failed) : 'Quête quotidienne échouée',
+      m('−{0} XP. {1}', loss, was ? m('Ta série de {0} j est perdue.', was) : 'Aucune série en cours.'),
       failed >= 3 ? 'Reprise progressive activée : la charge baisse un peu pour éviter la blessure.' : 'Une quête de pénalité t’attend aujourd’hui.',
       'Ne saute aucun repas pour compenser. Exécute le plan, c’est tout.')
   }
@@ -121,6 +124,14 @@ export function rebuildToday(s: State, today: string) {
   if (old.quests.find((q) => q.id === 'training')?.paid) { n.workout = old.workout; n.workoutName = old.workoutName }
   n.meals = n.meals.map((m) => { const o = old.meals.find((x) => x.id === m.id); return o?.done ? o : m })
   const mq = n.quests.find((q) => q.id === 'meals')!; mq.cur = n.meals.filter((m) => m.done).length
-  n.xp = old.xp; n.walkStart = old.walkStart; s.days[today] = n
+  n.xp = old.xp; n.gate = old.gate; if (old.urgent) n.urgent = old.urgent; n.walkStart = old.walkStart; s.days[today] = n
 }
 export const bmiNow = (s: State) => bmi(currentWeight(s), s.profile!.height)
+
+/** Récompense d'une porte ; renvoie l'ombre à extraire, s'il y en a une. */
+export function clearGate(s: State, t: string): Boss | null {
+  const { boss, rematch } = nextBoss(s, t), d = s.days[t], i = BOSSES.indexOf(boss)
+  d.gate = boss.id; s.keys = Math.max(0, s.keys - 1); s.gold += 40 + i * 10; gainXp(s, 60 + i * 10, boss.stat); d.xp += 60 + i * 10
+  say(s, 'reward', 'Porte purifiée', m('{0} est vaincu.', boss.name), m('+{0} XP, +{1} or', 60 + i * 10, 40 + i * 10))
+  return rematch ? null : boss
+}

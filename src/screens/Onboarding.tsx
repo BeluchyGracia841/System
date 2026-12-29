@@ -4,12 +4,13 @@ import { aim, bmi, GOALS, guessShape, HEALTH, healthyRange, isGentle, isLimited,
 import { gaps, suggested } from '../engine/nutrition'
 import { rollover, say } from '../engine/quests'
 import { blankState } from '../engine/state'
+import { m } from '../i18n'
 import type { Goal, Profile, Shape } from '../engine/types'
 import { putPhoto } from '../lib/photos'
 import { today, update } from '../lib/store'
 import { analyseBody } from '../lib/vision'
 import { EquipmentForm, FoodForm, TimeForm, toggle } from '../ui/forms'
-import { Bar, Chip, Field, Panel, PhotoInput, Silhouette } from '../ui/kit'
+import { Bar, Chip, Field, Panel, PhotoInput, Body, LangPicker } from '../ui/kit'
 
 const STEPS = ['Identité', 'Santé', 'Objectif', 'Arsenal', 'Temps', 'Vivres', 'Scan', 'Contrat']
 const init: Profile = { name: '', sex: 'h', age: 0, height: 0, weight: 0, health: [], medicalOk: false, guardianOk: false, goal: 'athletique', why: '', place: 'maison', equipment: [], customEquipment: [], equipmentPhotos: [], days: [1, 3, 5], minutes: 30, wake: '06:30', sleep: '22:30', train: '18:00', experience: 0, foods: suggested(1, []), avoid: [], budget: 1, snack: true }
@@ -54,14 +55,14 @@ export default function Onboarding({ onCancel }: { onCancel: () => void }) {
       s.weights = [{ date: s.start, kg: p.weight }]
       s.evals = [{ date: s.start, month: 0, weight: p.weight, waist: p.waist || undefined, photo, shape: scan.shape, pushups: n(tests.pushups), squats: n(tests.squats), plank: n(tests.plank) }]
       rollover(s, s.start)
-      say(s, 'info', `Bienvenue, ${s.profile.name}`, 'Tu es Joueur de rang E.', 'Tes quêtes du jour sont actives. Elles se ferment à minuit.', 'Échouer a un prix. Réussir aussi.')
+      say(s, 'awaken', m('Lève-toi, {0}', s.profile.name), 'Analyse du corps terminée.', 'Le plus faible des chasseurs a demandé la force.', 'Demande acceptée. Rang actuel : E.', 'Tes quêtes se ferment à minuit. Échouer a un prix.')
     })
     sessionStorage.removeItem('eveil-draft'); void navigator.storage?.persist?.()
   }
   const range = p.height ? healthyRange(p) : undefined, pr = projection(p, p.weight)
 
   return <main className="onb" ref={top}>
-    <div className="onb-h"><p className="tag">Étape {step + 1} sur {STEPS.length}</p><h1>{STEPS[step]}</h1><Bar v={step + 1} max={STEPS.length} label="Avancement de l’inscription" /></div>
+    <div className="onb-h"><div className="onb-top"><p className="tag">{m('Étape {0} sur {1}', step + 1, STEPS.length)}</p><LangPicker /></div><h1>{STEPS[step]}</h1><Bar v={step + 1} max={STEPS.length} label="Avancement de l’inscription" /></div>
     <Panel>
       {step === 0 && <>
         <Field label="Nom de Joueur" error={err('name')}><input value={p.name} maxLength={24} onChange={(x) => set({ name: x.target.value })} autoComplete="nickname" /></Field>
@@ -77,7 +78,7 @@ export default function Onboarding({ onCancel }: { onCancel: () => void }) {
         {p.health.includes('poitrine') && !p.medicalOk && <p className="err">Avec ce symptôme, consulte avant tout effort. Jusque-là, seulement marche douce et mobilité.</p>}
       </>}
       {step === 2 && <>
-        <div className="goals">{(Object.keys(GOALS) as Goal[]).map((g) => <button key={g} type="button" className={`goal ${p.goal === g ? 'on' : ''}`} aria-pressed={p.goal === g} onClick={() => set({ goal: g })}><Silhouette shape={GOALS[g].shape[p.sex]} color="#4fb4ff" label={`Silhouette ${GOALS[g].name}`} size={130} /><b>{GOALS[g].name}</b><span>{GOALS[g].text}</span></button>)}</div>
+        <div className="goals">{(Object.keys(GOALS) as Goal[]).map((g) => <button key={g} type="button" className={`goal ${p.goal === g ? 'on' : ''}`} aria-pressed={p.goal === g} onClick={() => set({ goal: g })}><Body shape={GOALS[g].shape[p.sex]} sex={p.sex} color="#4fb4ff" label={GOALS[g].name} /><b>{GOALS[g].name}</b><span>{GOALS[g].text}</span></button>)}</div>
         {!gentle && <><h3>Une photo du corps que tu vises, si tu en as une</h3><PhotoInput label="Photo objectif, de face" preview={goalPic} onPhoto={goalPhoto} /><p className="note" aria-live="polite">{goalMsg || 'Le Système en tire des proportions. L’ossature, la taille et la génétique ne se copient pas.'}</p></>}
         <Field label="Pourquoi tu le fais" hint="Le coach te le rappellera les mauvais jours."><input value={p.why} maxLength={90} onChange={(x) => set({ why: x.target.value })} /></Field>
       </>}
@@ -86,7 +87,7 @@ export default function Onboarding({ onCancel }: { onCancel: () => void }) {
         <h3>Ton matériel</h3><EquipmentForm p={p} set={set} />
       </>}
       {step === 4 && <TimeForm p={p} set={set} />}
-      {step === 5 && <><FoodForm p={p} set={set} />{gaps(p).map((g) => <p key={g.name} className="err">Il te manque des {g.name}. Par exemple : {g.ex}.</p>)}{p.foods.length < 4 && <p className="err">Choisis au moins 4 aliments.</p>}</>}
+      {step === 5 && <><FoodForm p={p} set={set} />{gaps(p).map((g) => <p key={g.name} className="err">{m('Il te manque : {0}. Par exemple : {1}.', g.name, g.ex)}</p>)}{p.foods.length < 4 && <p className="err">Choisis au moins 4 aliments.</p>}</>}
       {step === 6 && <>
         <p>De face, de la tête aux pieds, en tenue de sport ajustée, bras légèrement écartés. {gentle ? 'La photo est facultative et ne sera pas notée.' : 'Facultatif, mais sans photo le bilan mensuel sera moins complet.'}</p>
         <PhotoInput label="Ma photo de départ" preview={scan.data} onPhoto={bodyPhoto} disabled={scan.busy} />
@@ -96,9 +97,9 @@ export default function Onboarding({ onCancel }: { onCancel: () => void }) {
       </>}
       {step === 7 && <div className="contract">
         {!gentle ? <>
-          <div className="vs"><figure><Silhouette shape={scan.shape ?? guessShape(p, p.weight)} color="#8fa3c4" label="Silhouette actuelle estimée" size={180} /><figcaption>Aujourd’hui</figcaption></figure><figure><Silhouette shape={p.goalShape ?? GOALS[p.goal].shape[p.sex]} color="#4fb4ff" label="Silhouette visée" size={180} /><figcaption>Cible</figcaption></figure></div>
-          {aim(p, p.weight) === 'perte' && <p>Dans 12 mois, avec un plan suivi : entre <b>{pr[12].fast} et {pr[12].slow} kg</b>. Poids de santé pour {p.height} cm : {range!.min} à {range!.max} kg. {pr[12].slow > range!.max && 'La cible complète peut demander plus d’un an.'}</p>}
-          {aim(p, p.weight) === 'prise' && <p>Dans 12 mois, avec un plan suivi : entre <b>{pr[12].slow} et {pr[12].fast} kg</b>, surtout du muscle si tu t’entraînes sérieusement.</p>}
+          <div className="vs"><figure><Body shape={scan.shape ?? guessShape(p, p.weight)} sex={p.sex} color="#8fa3c4" label="Silhouette actuelle estimée" /><figcaption>Aujourd’hui</figcaption></figure><figure><Body shape={p.goalShape ?? GOALS[p.goal].shape[p.sex]} sex={p.sex} color="#4fb4ff" label="Silhouette visée" /><figcaption>Cible</figcaption></figure></div>
+          {aim(p, p.weight) === 'perte' && <><p>{pr[12].fast === pr[12].slow ? m('Dans 12 mois, avec un plan suivi : environ {0} kg.', pr[12].fast) : m('Dans 12 mois, avec un plan suivi : entre {0} et {1} kg.', pr[12].fast, pr[12].slow)}</p><p>{m('Poids de santé pour {0} cm : {1} à {2} kg.', p.height, range!.min, range!.max)}</p>{pr[12].slow > range!.max && <p>La cible complète peut demander plus d’un an.</p>}</>}
+          {aim(p, p.weight) === 'prise' && <p>{pr[12].slow === pr[12].fast ? m('Dans 12 mois, avec un plan suivi : environ {0} kg.', pr[12].slow) : m('Dans 12 mois, avec un plan suivi : entre {0} et {1} kg.', pr[12].slow, pr[12].fast)}</p>}
           {bmi(p.weight, p.height) >= 30 && <p className="note">Aucun saut au programme pour l’instant : tes genoux doivent tenir toute l’année.</p>}
         </> : <p>Ton année se mesure en force, en souffle et en régularité. Pas de poids cible, pas de calories.</p>}
         {isLimited(p) && <p className="callout warn">Plan doux actif jusqu’à l’accord d’un médecin.</p>}

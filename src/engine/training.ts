@@ -1,6 +1,7 @@
 import { EXERCISES, EX, available, type Exercise, type Pattern } from '../data/exercises'
 import { bmi, isLimited, isMinor } from './body'
 import { diff, hash, weekday } from './dates'
+import { m } from '../i18n'
 import type { Block, Profile, State } from './types'
 
 const SPLITS: { name: string; slots: Pattern[] }[] = [
@@ -72,7 +73,7 @@ export function buildWorkout(p: Profile, s: State, date: string, weight: number)
   const rounds = Math.max(2, Math.min(10, Math.floor(left / 60)))
   const c1 = choose(p, weight, week, s.intensity, 'cardio', seed + date, used)
   const cardio: Block[] = c1 ? [{ ex: c1.id, sets: rounds, reps: limited || week < 4 ? 30 : 40, time: true, rest: limited || week < 4 ? 30 : 20, phase: 'cardio' }] : []
-  return { name: (deload ? 'Semaine légère · ' : '') + split.name, blocks: [...warm, ...main, ...cardio, ...cool] }
+  return { name: deload ? m('Semaine légère · {0}', split.name) : split.name, blocks: [...warm, ...main, ...cardio, ...cool] }
 }
 export function buildRecovery(): { name: string; blocks: Block[] } {
   return { name: 'Récupération active', blocks: ['chat_vache', 'psoas', 'flexion', 'enfant'].map((ex) => ({ ex, sets: 2, reps: 40, time: true, rest: 8, phase: 'cool' as const })) }

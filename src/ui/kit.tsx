@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ImagePlus, X } from 'lucide-react'
-import type { Shape, State } from '../engine/types'
+import { getLang, LANGS, setLang } from '../i18n'
+import { refresh } from '../lib/store'
+import type { Sex, Shape, State } from '../engine/types'
 import { getPhoto, shrink } from '../lib/photos'
 
 export const AURAS: Record<string, { name: string; color: string; price: number }> = {
@@ -9,7 +11,7 @@ export const AURAS: Record<string, { name: string; color: string; price: number 
 }
 export const auraColor = (s: State) => AURAS[s.aura]?.color ?? AURAS.azur.color
 
-export function Panel({ title, tone = '', side, children, className = '' }: { title?: ReactNode; tone?: '' | 'warn' | 'bad' | 'gold'; side?: ReactNode; children: ReactNode; className?: string }) {
+export function Panel({ title, tone = '', side, children, className = '' }: { title?: ReactNode; tone?: '' | 'warn' | 'bad' | 'gold' | 'urgent'; side?: ReactNode; children: ReactNode; className?: string }) {
   return <section className={`panel ${tone} ${className}`}>{title && <header className="panel-h"><h2>{title}</h2>{side && <div className="panel-side">{side}</div>}</header>}{children}</section>
 }
 export const Bar = ({ v, max, tone = '', label }: { v: number; max: number; tone?: string; label: string }) =>
@@ -44,19 +46,12 @@ export function PhotoInput({ label, onPhoto, preview, disabled }: { label: strin
   </div>
 }
 
-export function Silhouette({ shape, color, ghost, label, size = 220 }: { shape: Shape; color: string; ghost?: Shape; label: string; size?: number }) {
-  const body = (s: Shape) => {
-    const k = 300, cx = 75, half = (v: number, y: number): [number, number] => [v * k, y * k]
-    const th = Math.max(.052, s.hip / 2 - .012), r: [number, number][] = [half(.027, .125), half(.03, .148), half(s.shoulder / 2 * .92, .175), half(s.shoulder / 2, .2), half((s.shoulder * .42 + s.waist * .08), .27), half(s.waist / 2, .385), half(s.hip / 2, .49), half(s.hip / 2 * .97, .55), half(th * .82, .7), half(th * .74, .79), half(.034, .93), half(.044, .975)]
-    const inner: [number, number][] = [half(.012, .975), half(.012, .93), half(.012, .79), half(.01, .7), half(.004, .54)]
-    const side = (m: number) => [...r, ...inner].map(([x, y]) => [cx + m * x, y] as const)
-    const curve = (p: (readonly [number, number])[]) => p.map(([x, y], i) => { if (!i) return `M${x} ${y}`; const a = p[Math.max(0, i - 2)], b = p[i - 1], c = p[i], d = p[Math.min(p.length - 1, i + 1)]; return `C${b[0] + (c[0] - a[0]) / 6} ${b[1] + (c[1] - a[1]) / 6} ${c[0] - (d[0] - b[0]) / 6} ${c[1] - (d[1] - b[1]) / 6} ${x} ${y}` }).join('')
-    const arm = (m: number) => `M${cx + m * (s.shoulder / 2 - .022) * k} ${.2 * k}Q${cx + m * (s.shoulder / 2 + .02) * k} ${.32 * k} ${cx + m * (s.shoulder / 2 + .045) * k} ${.48 * k}`
-    return { l: curve(side(-1)) + `L${cx} ${.5 * k}L${cx} ${.125 * k}Z`, r: curve(side(1)) + `L${cx} ${.5 * k}L${cx} ${.125 * k}Z`, arms: [arm(-1), arm(1)], w: Math.max(9, s.waist * 62) }
-  }
-  const B = body(shape), G = ghost && body(ghost)
-  return <svg viewBox="0 0 150 300" height={size} role="img" aria-label={label} className="sil">
-    {G && <g fill="none" stroke="#8fa3c4" strokeWidth="1" strokeDasharray="3 3"><path d={G.l} /><path d={G.r} /></g>}
-    <g fill={color} opacity={G ? .5 : .85}><path d={B.l} /><path d={B.r} /><ellipse cx="75" cy="19" rx="13" ry="17" />{B.arms.map((d) => <path key={d} d={d} stroke={color} strokeWidth={B.w} fill="none" strokeLinecap="round" />)}</g>
-  </svg>
+/** Personnage 3D rendu en image, aux proportions données. */
+export function Body({ color, shape, look, crest, sex, bust, front = true, label, className = '' }: { color: string; shape?: Shape; look?: 'hunter' | 'shadow' | 'boss'; crest?: number; sex?: Sex; bust?: boolean; front?: boolean; label: string; className?: string }) {
+  const [src, set] = useState<string>(), key = JSON.stringify([color, shape, look, crest, sex, bust, front])
+  useEffect(() => { let on = true; const id = setTimeout(() => import('../three/stage').then((m) => on && set(m.portrait({ accent: color, shape, look, crest, bust, front, ...(sex ? { sex } : {}) }))).catch(() => {}), 20); return () => { on = false; clearTimeout(id) } }, [key]) // eslint-disable-line
+  return <span className={`body ${bust ? 'bust' : ''} ${className}`}>{src && <img src={src} alt={label} />}</span>
+}
+export function LangPicker() {
+  return <div className="langs" role="group" aria-label="Langue">{LANGS.map(([l, n]) => <button key={l} type="button" aria-pressed={getLang() === l} className={getLang() === l ? 'on' : ''} onClick={() => { setLang(l); refresh() }} title={n}><span data-raw="">{n}</span></button>)}</div>
 }

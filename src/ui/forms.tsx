@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { EQUIPMENT, parseEquipment } from '../data/exercises'
 import { AVOID, CAT_NAMES, FOODS, type Cat } from '../data/foods'
 import { suggested } from '../engine/nutrition'
+import { m } from '../i18n'
 import type { Profile } from '../engine/types'
 import { putPhoto } from '../lib/photos'
 import { detectEquipment } from '../lib/vision'
@@ -13,11 +14,11 @@ export const DAYS = [[1, 'Lun'], [2, 'Mar'], [3, 'Mer'], [4, 'Jeu'], [5, 'Ven'],
 
 export function EquipmentForm({ p, set }: P) {
   const [txt, setTxt] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false)
-  const readText = () => { const r = parseEquipment(txt); set({ equipment: [...new Set([...p.equipment, ...r.known])], customEquipment: [...new Set([...p.customEquipment, ...r.unknown])] }); setMsg(r.unknown.length ? `Non reconnu, noté à part : ${r.unknown.join(', ')}.` : r.known.length ? 'Matériel ajouté.' : ''); setTxt('') }
+  const readText = () => { const r = parseEquipment(txt); set({ equipment: [...new Set([...p.equipment, ...r.known])], customEquipment: [...new Set([...p.customEquipment, ...r.unknown])] }); setMsg(r.unknown.length ? m('Non reconnu, noté à part : {0}.', r.unknown.join(', ')) : r.known.length ? 'Matériel ajouté.' : ''); setTxt('') }
   const photo = async (d: string) => {
     setBusy(true); setMsg('Analyse de la photo…')
     const id = await putPhoto(d)
-    try { const f = await detectEquipment(d); set({ equipment: [...new Set([...p.equipment, ...f])], equipmentPhotos: [...p.equipmentPhotos, id] }); setMsg(f.length ? `Reconnu : ${f.map((x) => EQUIPMENT.find((e) => e.id === x)!.name).join(', ')}. Vérifie et corrige si besoin.` : 'Rien de reconnu avec certitude. Photo gardée : coche le matériel toi-même.') }
+    try { const f = await detectEquipment(d); set({ equipment: [...new Set([...p.equipment, ...f])], equipmentPhotos: [...p.equipmentPhotos, id] }); setMsg(f.length ? m('Reconnu : {0}. Vérifie et corrige si besoin.', f.map((x) => EQUIPMENT.find((e) => e.id === x)!.name)) : 'Rien de reconnu avec certitude. Photo gardée : coche le matériel toi-même.') }
     catch (e) { set({ equipmentPhotos: [...p.equipmentPhotos, id] }); setMsg((e as Error).message) }
     setBusy(false)
   }

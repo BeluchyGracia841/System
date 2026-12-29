@@ -1,6 +1,6 @@
 # Éveil · Le Système
 
-Coach d'entraînement et de nutrition sur un an, sous forme de jeu : quêtes quotidiennes, exercices en 3D, repas à heure fixe et bilan mensuel. Tout reste dans le navigateur, sans compte ni base de données.
+Coach d'entraînement et de nutrition sur un an, sous forme de jeu : quêtes quotidiennes, exercices en 3D, donjons, armée d'ombres, repas à heure fixe et bilan mensuel. En français, anglais, espagnol et créole haïtien. Tout reste dans le navigateur, sans compte ni base de données.
 
 ## Lancer
 
@@ -26,7 +26,14 @@ npm run dev
 | `src/engine/body.ts` | Besoins, planchers de sécurité, projection |
 | `src/engine/quests.ts` | Quêtes, XP, rangs, pénalités |
 | `src/engine/evaluation.ts` | Notation du bilan mensuel |
-| `src/engine/coach.ts` | Phrases du coach |
+| `src/engine/coach.ts` | Phrases du coach, voix et sons |
+| `src/engine/game.ts` | Gardiens, compétences, classes, quêtes urgentes |
+| `src/three/human.ts` | Corps et visage du personnage |
+| `src/i18n/dict.ts` | Traductions |
+
+## Traduire
+
+Les écrans s'écrivent en français : le texte français sert de clé dans `src/i18n/dict.ts`. Pour un texte avec des valeurs : `m('Niveau {0}', n)`. `npm test` échoue si une traduction manque.
 
 ## Données et hors-ligne
 

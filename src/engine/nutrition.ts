@@ -1,6 +1,7 @@
 import { FOOD, FOODS, type Cat, type Food } from '../data/foods'
 import { energy, isGentle } from './body'
 import { hash, shiftTime } from './dates'
+import { m as msg } from '../i18n'
 import type { Meal, MealItem, Profile } from './types'
 
 export function usable(p: Profile): Food[] {
@@ -68,7 +69,7 @@ export function buildMeal(p: Profile, kg: number, adj: number, date: string, s: 
   const order: Cat[] = ['proteine', 'laitier', 'feculent', 'legume', 'fruit', 'gras']
   items.sort((a, b) => order.indexOf(FOOD[a.food].cat) - order.indexOf(FOOD[b.food].cat))
   const main = items.filter((i) => FOOD[i.food].cat !== 'gras').map((i) => FOOD[i.food].name)
-  const title = main.length ? main.map((n, i) => (i ? n.charAt(0).toLowerCase() + n.slice(1) : n)).join(', ').replace(/, ([^,]*)$/, ' et $1') : 'Ajoute des aliments à ta réserve'
+  const title = main.length ? msg('{0}', main) : 'Ajoute des aliments à ta réserve'
   return { id: s.id, slot: s.slot, time: s.time, title, items, kcal: Math.round(sum('kcal') / 5) * 5, prot: Math.round(sum('prot')), done: false, variant }
 }
 export const buildMeals = (p: Profile, kg: number, adj: number, date: string) => slots(p).map((s) => buildMeal(p, kg, adj, date, s))
@@ -77,7 +78,7 @@ const HAND: Record<Cat, string> = { proteine: 'une paume', feculent: 'un poing',
 export function portion(p: Profile, i: MealItem) {
   const f = FOOD[i.food]
   if (isGentle(p)) return HAND[f.cat]
-  if (f.unit) { const n = Math.round(i.grams / f.unit[1]); return `${n} ${f.unit[0]}${n > 1 ? 's' : ''}` }
+  if (f.unit) { const n = Math.round(i.grams / f.unit[1]); return msg('{0} × {1}', n, f.unit[0]) }
   return f.id === 'huileolive' ? '1 c. à soupe' : `${i.grams} g`
 }
 /** Manques dans la réserve du joueur. */

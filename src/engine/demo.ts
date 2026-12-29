@@ -30,6 +30,6 @@ export function demoState(today: string): State {
     if (i === 60) applyEval(s, { date: d, month: 2, weight: 87.2, waist: 95.5, shape: { shoulder: shape.shoulder, waist: shape.waist - .014, hip: shape.hip - .008 }, pushups: 15, squats: 33, plank: 55 })
     rollover(s, addDays(d, 1))
   }
-  s.msgs = []
+  s.msgs = []; s.keys = 2; s.points = 6; s.job = undefined; s.shadows = ['cendres', 'rouille', 'os']
   return s
 }

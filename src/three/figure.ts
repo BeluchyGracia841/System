@@ -1,6 +1,6 @@
 import * as T from 'three'
-import type { Muscle } from '../data/exercises'
 import { ANIMS, duration, type Anim, type Pose, type V3 } from './anims'
+import { makeHuman, type HumanOpts } from './human'
 
 const L = { thigh: .44, shin: .43, up: .29, fore: .27 }
 const Y = new T.Vector3(0, 1, 0)
@@ -16,57 +16,18 @@ const mix = (a: Full, b: Full, k: number): Full => {
 
 export interface Rig { root: T.Group; update: (time: number) => void; box: T.Box3; dispose: () => void }
 
-export function makeFigure(id: string, o: { accent: string; muscles?: Muscle[]; dressing?: boolean }): Rig {
+export function makeFigure(id: string, o: HumanOpts): Rig {
   const anim: Anim = ANIMS[id] ?? { keys: [[{ p: [.94, 0], t: 1, hs: [.09, -.52, .03], f: [.13, .08, 0] }, 2], [{ p: [.945, 0], t: 0, hs: [.095, -.515, .03], f: [.13, .08, 0] }, 2]] }
   const keys = anim.keys.map(([q, m, h]) => ({ q: full(q), m, h: h ?? 0 })), total = duration(anim)
   const root = new T.Group(), trash: { dispose(): void }[] = []
   const keep = <X extends { dispose(): void }>(x: X) => { trash.push(x); return x }
   const accent = new T.Color(o.accent)
-  const skin = keep(new T.MeshStandardMaterial({ color: '#56688c', roughness: .5, metalness: .2, emissive: accent, emissiveIntensity: .045 }))
-  const dark = keep(new T.MeshStandardMaterial({ color: '#141c30', roughness: .65, metalness: .2 }))
-  const top = keep(new T.MeshStandardMaterial({ color: '#2b3b60', roughness: .8 }))
-  const hot = keep(new T.MeshStandardMaterial({ color: '#ff9148', roughness: .5, emissive: '#ff5a14', emissiveIntensity: .42 }))
   const glow = keep(new T.MeshBasicMaterial({ color: accent }))
   const steel = keep(new T.MeshStandardMaterial({ color: '#8c98ad', roughness: .35, metalness: .75 }))
   const obj = keep(new T.MeshStandardMaterial({ color: '#27334f', roughness: .8 }))
-  const on = (...m: Muscle[]) => (m.some((x) => o.muscles?.includes(x)) ? hot : skin)
-  const cloth = (base: T.Material, ...m: Muscle[]) => { const x = on(...m); return x === skin ? base : x }
   const mesh = (g: T.BufferGeometry, m: T.Material, parent: T.Object3D = root) => { keep(g); const x = new T.Mesh(g, m); x.castShadow = true; parent.add(x); return x }
-  /** Membre galbé : profil de rayons du départ (0) à l'arrivée (1). */
-  const limb = (len: number, r: number[], m: T.Material) => {
-    const curve = new T.SplineCurve(r.map((x, i) => new T.Vector2(x, (i / (r.length - 1)) * len)))
-    return mesh(new T.LatheGeometry([new T.Vector2(0, 0), ...curve.getPoints(18), new T.Vector2(0, len)], 20), m)
-  }
-  const ell = (x: number, y: number, z: number, m: T.Material, parent?: T.Object3D) => { const e = mesh(new T.SphereGeometry(1, 24, 18), m, parent); e.scale.set(x, y, z); return e }
-
-  const sides = [1, -1].map((s) => ({
-    s,
-    thigh: limb(L.thigh, [.07, .087, .085, .07, .053], cloth(dark, 'quadriceps', 'ischios')), knee: ell(.054, .054, .054, skin),
-    shin: limb(L.shin, [.05, .064, .06, .043, .034], on('mollets')), foot: new T.Group(),
-    up: limb(L.up, [.044, .054, .054, .045, .036], on('bras')), elbow: ell(.037, .037, .037, skin),
-    fore: limb(L.fore, [.036, .043, .038, .028, .024], skin), hand: ell(.034, .05, .026, dark), delt: ell(.066, .068, .066, on('epaules')),
-  }))
-  for (const S of sides) {
-    const sole = mesh(new T.CapsuleGeometry(.04, .14, 6, 14), dark, S.foot); sole.rotation.x = Math.PI / 2; sole.position.set(0, -.045, .055); sole.scale.set(1, 1, .82)
-    const strip = mesh(new T.BoxGeometry(.012, .012, .12), glow, S.foot); strip.position.set(S.s * .038, -.045, .05); strip.castShadow = false
-    root.add(S.foot)
-  }
-  const pel = new T.Group(), chest = new T.Group(), head = new T.Group(); root.add(pel, chest, head)
-  ell(.142, .098, .1, dark, pel).position.y = .01
-  for (const s of [1, -1]) ell(.077, .083, .074, o.muscles?.includes('fessiers') ? hot : dark, pel).position.set(s * .066, -.02, -.052)
-  const belly = ell(.122, .15, .086, cloth(top, 'abdos'))
-  ell(.155, .165, .1, top, chest).position.set(0, .13, 0)
-  for (const s of [1, -1]) {
-    ell(.092, .064, .022, cloth(top, 'pectoraux'), chest).position.set(s * .062, .172, .076)
-    const lat = ell(.07, .13, .05, cloth(top, 'dos'), chest); lat.position.set(s * .09, .11, -.058); lat.rotation.z = s * -.2
-    const trap = ell(.09, .032, .045, cloth(top, 'dos'), chest); trap.position.set(s * .075, .262, -.018); trap.rotation.z = s * -.38
-  }
-  const core = mesh(new T.OctahedronGeometry(.02), glow, chest); core.position.set(0, .2, .108); core.castShadow = false
-  const neck = limb(.11, [.05, .044, .044], skin)
-  ell(.077, .104, .092, skin, head).position.y = .05
-  ell(.062, .056, .07, skin, head).position.set(0, -.012, .014)
-  const visor = mesh(new T.BoxGeometry(.092, .014, .02), glow, head); visor.position.set(0, .052, .084); visor.castShadow = false
-  const hair = ell(.082, .08, .094, dark, head); hair.position.set(0, .085, -.014)
+  const human = makeHuman({ ...o, fist: (!!anim.hand && anim.hand !== 'band') || id === 'boxe' || !!o.fist })
+  root.add(human.group); trash.push(human)
 
   // Accessoires tenus
   const hp = anim.hand, held: T.Object3D[] = []
@@ -107,7 +68,6 @@ export function makeFigure(id: string, o: { accent: string; muscles?: Muscle[]; 
 
   const v = () => new T.Vector3()
   const kd = new T.Vector3(...(anim.kp ?? [.12, .1, 1])), kdl = new T.Vector3(...(anim.kpl ?? anim.kp ?? [.12, .1, 1])), ed = new T.Vector3(...(anim.ep ?? [.25, -.4, -1]))
-  const place = (m: T.Object3D, a: T.Vector3, b: T.Vector3) => { m.position.copy(a); m.quaternion.setFromUnitVectors(Y, v().subVectors(b, a).normalize()) }
   const ik = (a: T.Vector3, target: T.Vector3, l1: number, l2: number, pole: T.Vector3) => {
     const d = v().subVectors(target, a), dist = Math.min(Math.max(d.length(), Math.abs(l1 - l2) + .02), l1 + l2 - .002); d.normalize()
     const end = a.clone().addScaledVector(d, dist), x = (dist * dist + l1 * l1 - l2 * l2) / (2 * dist)
@@ -116,6 +76,7 @@ export function makeFigure(id: string, o: { accent: string; muscles?: Muscle[]; 
   }
   const rad = T.MathUtils.degToRad
   const wristPts = [v(), v()]
+  let joints: T.Vector3[] = []
 
   function update(time: number) {
     let t = ((time % total) + total) % total, i = 0
@@ -128,32 +89,25 @@ export function makeFigure(id: string, o: { accent: string; muscles?: Muscle[]; 
     const Qc = Qp.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(rad(q.c), rad(q.tw), 0)))
     const mid = v().set(0, .23, 0).applyQuaternion(Qp).add(P)
     const nk = v().set(0, .27, 0).applyQuaternion(Qc).add(mid)
-    pel.position.copy(P); pel.quaternion.copy(Qp)
-    chest.position.copy(mid); chest.quaternion.copy(Qc)
-    belly.position.copy(P).lerp(mid, .62); belly.quaternion.copy(Qp).slerp(Qc, .5)
     const Qh = Qc.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(rad(q.hd), 0, 0)))
-    head.position.copy(v().set(0, .12, .012).applyQuaternion(Qh).add(nk)); head.quaternion.copy(Qh)
-    place(neck, v().set(0, -.02, -.008).applyQuaternion(Qc).add(nk), head.position)
-    sides.forEach((S, n) => {
-      const s = S.s, hip = v().set(s * .088, -.015, 0).applyQuaternion(Qp).add(P)
-      const f = n ? q.fl : q.f, ank = new T.Vector3(s * f[0], f[1], f[2]), kp = n ? kdl : kd
-      const leg = ik(hip, ank, L.thigh, L.shin, new T.Vector3(kp.x * s, kp.y, kp.z))
-      place(S.thigh, hip, leg.mid); S.knee.position.copy(leg.mid); place(S.shin, leg.mid, leg.end)
-      S.foot.position.copy(leg.end); S.foot.rotation.set(rad(n ? q.fpl : q.fp), s * .12, 0)
+    const hp3 = v().set(0, .12, .012).applyQuaternion(Qh).add(nk)
+    const S = [1, -1].map((s, n) => {
+      const hip = v().set(s * .088, -.015, 0).applyQuaternion(Qp).add(P)
+      const f = n ? q.fl : q.f, kp = n ? kdl : kd
+      const leg = ik(hip, new T.Vector3(s * f[0], f[1], f[2]), L.thigh, L.shin, new T.Vector3(kp.x * s, kp.y, kp.z))
       const sh = v().set(s * .178, -.03, 0).applyQuaternion(Qc).add(nk)
       // Une pose peut viser un point du monde (main au sol) et la suivante un point lié à l'épaule.
       const aim = (x: Full) => { const h = n ? x.hl : x.h, w = new T.Vector3(s * h[0], h[1], h[2]); return x.abs ? w : w.applyQuaternion(Qc).add(sh) }
-      const tgt = aim(from).lerp(aim(keys[i].q), e)
       const pole = new T.Vector3(ed.x * s, ed.y, ed.z); if (!q.abs) pole.applyQuaternion(Qc)
-      const arm = ik(sh, tgt, L.up, L.fore, pole)
-      S.delt.position.copy(sh); place(S.up, sh, arm.mid); S.elbow.position.copy(arm.mid); place(S.fore, arm.mid, arm.end)
-      place(S.hand, arm.end, arm.end.clone().add(v().subVectors(arm.end, arm.mid))); S.hand.position.addScaledVector(v().subVectors(arm.end, arm.mid).normalize(), .035)
-      wristPts[n].copy(S.hand.position)
+      const arm = ik(sh, aim(from).lerp(aim(keys[i].q), e), L.up, L.fore, pole)
+      return { hip, knee: leg.mid, ankle: leg.end, foot: new T.Euler(rad(n ? q.fpl : q.fp), s * .12, 0), sh, elbow: arm.mid, wrist: arm.end }
     })
+    joints = [...S.flatMap((x) => [x.knee, x.ankle, x.wrist, x.elbow]), hp3.clone().add(new T.Vector3(0, .15, 0)), P]
+    human.pose(P, Qp, mid, Qc, nk, hp3, Qh, S, time).forEach((x, n) => wristPts[n].copy(x))
     const [a, b] = wristPts, m = a.clone().lerp(b, .5)
     if (hp === 'db') { held[0].position.copy(a); held[1].position.copy(b) }
     if (hp === 'one') held[0].position.copy(m)
-    if (hp === 'kb') { held[0].position.copy(m); held[0].quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), v().subVectors(m, chest.position).normalize()) }
+    if (hp === 'kb') { held[0].position.copy(m); held[0].quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), v().subVectors(m, mid).normalize()) }
     if (hp === 'bar') held[0].position.copy(m)
     if (hp === 'barback') held[0].position.copy(v().set(0, .01, -.1).applyQuaternion(Qc).add(nk))
     const line = (o3: T.Object3D, p1: T.Vector3, p2: T.Vector3) => { o3.position.copy(p1).lerp(p2, .5); o3.quaternion.setFromUnitVectors(Y, v().subVectors(p2, p1).normalize()); o3.scale.y = p1.distanceTo(p2) }
@@ -166,7 +120,7 @@ export function makeFigure(id: string, o: { accent: string; muscles?: Muscle[]; 
   }
 
   const bb = new T.Box3()
-  for (let i = 0; i < 12; i++) { update((i / 12) * total); root.updateMatrixWorld(true); for (const S of sides) for (const m of [S.foot, S.hand, S.knee]) bb.expandByPoint(m.position); bb.expandByPoint(head.position.clone().add(new T.Vector3(0, .12, 0))); bb.expandByPoint(pel.position) }
+  for (let i = 0; i < 12; i++) { update((i / 12) * total); for (const p of joints) bb.expandByPoint(p) }
   update(0)
   return { root, update, box: bb, dispose: () => trash.forEach((x) => x.dispose()) }
 }
