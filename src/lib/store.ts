@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { addDays, iso } from '../engine/dates'
 import { demoState } from '../engine/demo'
-import { brief, checkRoad } from '../engine/mentors'
+import { askPhoto, brief, checkRoad } from '../engine/mentors'
 import { rebuildToday, rollover, settle } from '../engine/quests'
 import { checkFeats, mail, weekly } from '../engine/feats'
 import { blankState } from '../engine/state'
@@ -32,7 +32,7 @@ export function rebuild() { if (state.profile && state.days[today()]) update((s)
 export const refresh = () => emit()
 export function tick() {
   if (stale) { stale = false; localStorage.setItem('eveil-v2', '1'); rebuild() }
-  if (state.profile && (!state.days[today()] || (state.met !== today() && state.days[today()].status === 'open'))) update((s) => { rollover(s, today(s)); weekly(s, today(s)); mail(s, today(s)); brief(s, today(s)) }) }
+  if (state.profile && (!state.days[today()] || (state.met !== today() && state.days[today()].status === 'open'))) update((s) => { rollover(s, today(s)); weekly(s, today(s)); mail(s, today(s)); brief(s, today(s)); askPhoto(s, today(s)) }) }
 export function useStore() { useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, () => version); return state }
 
 export function enterDemo() { state = demoState(iso(new Date())); localStorage.setItem('eveil-mode', 'demo'); save(); emit(); tick() }

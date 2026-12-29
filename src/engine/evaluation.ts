@@ -1,5 +1,7 @@
-import { aim, currentWeight, isGentle, isLimited } from './body'
-import { adherence, gainXp, say, unlock } from './quests'
+import { aim, currentWeight, isGentle, isLimited, isMinor } from './body'
+import { lessonReview } from './lessons'
+import { mentorOf } from './mentors'
+import { adherence, film, gainXp, say, unlock } from './quests'
 import { m } from '../i18n'
 import type { Eval, State } from './types'
 
@@ -26,6 +28,9 @@ export function judge(s: State, cur: Eval): { grade: NonNullable<Eval['grade']>;
       signals.push({ ok: ch >= 2, label: Math.abs(ch) < 2 ? 'Photo : pas d’écart mesurable ce mois-ci' : m('Photo : rapport épaules / taille {0} %', `${ch > 0 ? '+' : '−'}${Math.abs(ch).toFixed(1)}`) })
     }
   }
+  // La taille ne fait jamais baisser la note : seul un vrai changement de posture compte.
+  if (cur.neck != null && prev.neck != null && Math.abs(prev.neck - cur.neck) >= 3) signals.push({ ok: cur.neck < prev.neck, label: m('Posture de profil : {0}° → {1}°', Math.round(prev.neck), Math.round(cur.neck)) })
+  if (cur.height && prev.height && cur.height - prev.height >= .5) signals.push({ ok: true, label: m('Hauteur : {0} → {1} cm', prev.height, cur.height) })
   const perf = (['pushups', 'squats', 'plank'] as const).filter((k) => cur[k] != null && prev[k] != null)
   if (perf.length) {
     const up = perf.filter((k) => cur[k]! > prev[k]!).length
@@ -49,10 +54,13 @@ const TEXT = {
 const REWARD = { S: 500, A: 300, B: 100, C: 0 }
 
 export function applyEval(s: State, cur: Eval): Eval {
-  const j = judge(s, cur), p = s.profile!
+  const p = s.profile!, prev = s.evals.at(-1)!
+  s.evals[0].height ??= p.height; prev.height ??= s.evals.findLast((x) => x.height)?.height
+  const j = judge(s, cur)
   const e: Eval = { ...cur, month: s.evals.length, adherence: j.adh, grade: j.grade, verdict: TEXT[j.grade], notes: [...j.signals.map((x) => m(x.ok ? '✓ {0}' : '✕ {0}', x.label)), ...j.notes], reward: REWARD[j.grade] }
   if (currentWeight(s) !== cur.weight || s.weights.at(-1)?.date !== cur.date) s.weights.push({ date: cur.date, kg: cur.weight })
   s.evals.push(e)
+  if (isMinor(p) && e.height && e.height > p.height) p.height = e.height
   if (!isGentle(p)) {
     if (j.tooFast) s.kcalAdj += 150
     else if (j.adh >= .8 && j.signals.filter((x) => x.ok).length < 2) {
@@ -66,7 +74,8 @@ export function applyEval(s: State, cur: Eval): Eval {
     s.gold += e.reward; gainXp(s, e.reward)
     if (j.grade === 'S' || j.grade === 'A') { s.freeMeal++; unlock(s, m('Mois {0} franchi', e.month)) }
     say(s, 'reward', m('Coffre du mois {0} · Note {1}', e.month, j.grade), m('+{0} XP, +{0} or', e.reward), ...(j.grade === 'S' || j.grade === 'A' ? ['+1 repas libre', m('Titre : Mois {0} franchi', e.month)] : []))
-  } else say(s, 'penalty', m('Bilan du mois {0} · Note C', e.month), TEXT.C, 'Un mauvais mois ne te définit pas. Le prochain bilan est dans 30 jours.')
+  } else say(s, 'penalty', m('Bilan du mois {0} · Note C', e.month), TEXT.C, 'Un mauvais mois ne te définit pas. Le prochain bilan est dans 31 jours.')
+  const who = mentorOf(s, e.date); film(s, who, e.date, m('Analyse du mois {0}', e.month), lessonReview(s, who, prev, e))
   if (e.month === 12) { unlock(s, 'Ascension'); say(s, 'level', 'Un an. Épreuve terminée.', 'Titre : Ascension') }
   return e
 }

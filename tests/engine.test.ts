@@ -84,7 +84,7 @@ describe('quêtes', () => {
 describe('bilan', () => {
   it('récompense un vrai progrès, pas une perte trop rapide', () => {
     const s = demoState('2027-04-10'); expect(s.level).toBeGreaterThan(10)
-    const last = s.evals.at(-1)!, next = { date: addDays(last.date, 30), month: 3 }
+    const last = s.evals.at(-1)!, next = { date: addDays(last.date, 31), month: 3 }
     expect(judge(s, { ...next, weight: 85, waist: 93, pushups: 18, squats: 40, plank: 70 }).grade).toMatch(/S|A/)
     const fast = judge(s, { ...next, weight: 78, waist: 85 }); expect(fast.tooFast).toBe(true)
     const k = s.kcalAdj; applyEval(s, { ...next, weight: 78 }); expect(s.kcalAdj).toBeGreaterThan(k)

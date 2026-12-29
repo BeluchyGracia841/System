@@ -9,11 +9,12 @@ import { beep, REST_LINES, SET_LINES, setVoice, sfx, speak } from '../engine/coa
 import type { Block, State } from '../engine/types'
 import { today, update } from '../lib/store'
 import type { Boss } from '../engine/game'
-import { gainXp, say } from '../engine/quests'
+import { film, gainXp, say } from '../engine/quests'
+import { lessonWorkout } from '../engine/lessons'
 import { m } from '../i18n'
 import { auraColor, Bar, Body, Modal } from '../ui/kit'
 const Viewer = lazy(() => import('../three/Viewer'))
-const PH = { warm: 'Échauffement', main: 'Force', cardio: 'Cardio', cool: 'Retour au calme' }
+const PH = { warm: 'Échauffement', posture: 'Hauteur et posture', main: 'Force', cardio: 'Cardio', cool: 'Retour au calme' }
 interface Step { b: Block; bi: number; set: number }
 
 export interface Fight { kind: 'day' | 'gate' | 'urgent' | 'forge'; name: string; blocks: Block[]; boss?: Boss; trial?: Block }
@@ -53,14 +54,14 @@ export default function Session({ s, fight, onClose, onWin }: { s: State; fight:
   }, [mode, halted, need, speed, i])
   useEffect(() => { if (need > 0 && el >= need) { if (mode === 'work') advance(true); else if (mode === 'rest') { beep(760); setMode('ready') } } }, [el]) // eslint-disable-line
 
+  const part = fight.kind === 'gate' || fight.kind === 'forge' ? fight.kind : 'day', who = part === 'gate' ? 'sevrin' : part === 'forge' ? 'brakka' : mentorOf(s, t)
   const share = done.current.size / steps.length, pass = share >= .8
   const finish = (fb: 'facile' | 'correct' | 'dur') => {
-    update((x) => { const d = x.days[t]; if (!d) return; if (fight.kind === 'day') d.feedback = fb; if (fb === 'facile') x.intensity = Math.min(4, x.intensity + .5); if (fb === 'dur') x.intensity = Math.max(-3, x.intensity - 1); if (pass && fight.kind === 'day') d.quests.find((q) => q.id === 'training')!.cur = 1; if (pass && fight.kind === 'urgent' && d.urgent && !d.urgent.done) { d.urgent.done = true; d.xp += 40; x.gold += 15; gainXp(x, 40, 'agilite'); say(x, 'reward', 'Quête urgente accomplie', '+40 XP, +15 or') } })
+    update((x) => { const d = x.days[t]; if (!d) return; if (pass && !hurt) film(x, who, t, fight.kind === 'day' ? 'Pourquoi cette séance' : 'Pourquoi ce combat', lessonWorkout(x, t, who, fight.blocks, fight.kind === 'day')); if (fight.kind === 'day') d.feedback = fb; if (fb === 'facile') x.intensity = Math.min(4, x.intensity + .5); if (fb === 'dur') x.intensity = Math.max(-3, x.intensity - 1); if (pass && fight.kind === 'day') d.quests.find((q) => q.id === 'training')!.cur = 1; if (pass && fight.kind === 'urgent' && d.urgent && !d.urgent.done) { d.urgent.done = true; d.xp += 40; x.gold += 15; gainXp(x, 40, 'agilite'); say(x, 'reward', 'Quête urgente accomplie', '+40 XP, +15 or') } })
     onClose(); if (pass) onWin?.()
   }
   const left = Math.max(0, Math.ceil(need - el)), rep = Math.min(st.b.reps, Math.floor(el / ex.tempo) + 1)
 
-  const part = fight.kind === 'gate' || fight.kind === 'forge' ? fight.kind : 'day', who = part === 'gate' ? 'sevrin' : part === 'forge' ? 'brakka' : mentorOf(s, t)
   if (intro) return <div className="session end"><div className="end-box"><p className="tag">{fight.name}</p><Mentor who={who} dark big lines={before(part, who, t)} /><button className="btn big" autoFocus onClick={() => setIntro(false)}>J’y vais</button><button className="link" onClick={onClose}>Plus tard</button></div></div>
   if (mode === 'end') return <div className="session end"><div className="end-box"><p className="tag">{day.workoutName}</p><h1>{pass ? (foe ? 'Gardien vaincu.' : 'Séance terminée.') : foe ? 'Le gardien tient encore debout.' : 'Séance incomplète.'}</h1><p className="lead">{m('{0} séries sur {1}.', done.current.size, steps.length)}</p><Mentor who={who} dark lines={after(s, part, who, t, pass, hurt)} /><p className="lead">{pass ? 'Dis-moi la vérité sur l’effort.' : 'Il faut 80 % des séries pour valider. Tu peux recommencer avant minuit.'}</p><div className="stack">{([['facile', 'Trop facile'], ['correct', 'Dur, mais propre'], ['dur', 'Trop dur']] as const).map(([k, n]) => <button key={k} className="btn big ghost" onClick={() => finish(k)}>{n}</button>)}</div></div></div>
 

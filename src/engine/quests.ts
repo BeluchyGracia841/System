@@ -4,9 +4,11 @@ import { buildMeals } from './nutrition'
 import { buildRecovery, buildWorkout, weekOf } from './training'
 import { BOSSES, hasSkill, keyGoal, makeUrgent, mult, nextBoss, type Boss } from './game'
 import { FORMS, formOf, talk } from './avatar'
-import { verdict } from './mentors'
+import { mentorOf, verdict } from './mentors'
+import { lessonQuests } from './lessons'
+import { MONTH } from './pillars'
 import { m } from '../i18n'
-import type { Day, Profile, Quest, State, StatKey, SysMsg } from './types'
+import type { Day, Profile, MentorId, Quest, Shot, State, StatKey, SysMsg } from './types'
 
 export const need = (level: number) => 100 + level * 40
 export const RANKS = [
@@ -19,6 +21,10 @@ export const nextRank = (level: number) => RANKS.find((r) => r.from > level)
 let mid = Date.now()
 export const say = (s: State, tone: SysMsg['tone'], title: string, ...lines: string[]) => { s.msgs.push({ id: ++mid, tone, title, lines }) }
 
+/** Met une vidéo du maître en file et la garde pour la revoir. */
+export function film(s: State, who: MentorId, date: string, title: string, shots: Shot[]) {
+  say(s, 'video', title); Object.assign(s.msgs.at(-1)!, { who, shots }); s.vids = [...s.vids, { date, title, shots }].slice(-6)
+}
 export function gainXp(s: State, n: number, stat?: StatKey) {
   const form = formOf(s.level)
   s.xp += Math.round(n * mult(s, stat))
@@ -38,7 +44,7 @@ export const isTraining = (p: Profile, date: string) => p.days.includes(weekday(
 export function createDay(s: State, date: string, penalty = false): Day {
   const p = s.profile!, kg = currentWeight(s), week = weekOf(s, date)
   const training = isTraining(p, date) && !isBlocked(p)
-  const w = training ? buildWorkout(p, s, date, kg) : buildRecovery()
+  const w = training ? buildWorkout(p, s, date, kg) : buildRecovery(p, date)
   const meals = buildMeals(p, kg, s.kcalAdj, date)
   const e = energy(p, kg, s.kcalAdj)
   const limited = isLimited(p)
@@ -51,6 +57,7 @@ export function createDay(s: State, date: string, penalty = false): Day {
   add({ id: 'meals', kind: 'meals', title: 'Repas du plan', detail: 'Chaque repas, à son heure. Aucun repas sauté.', target: meals.length, unit: 'repas', step: 0, xp: 30, stat: 'vitalite', mandatory: true })
   add({ id: 'water', kind: 'water', title: 'Hydratation', detail: 'Répartis l’eau sur la journée.', target: e.water, unit: 'L', step: 0.25, xp: 15, stat: 'vitalite', mandatory: true })
   add({ id: 'sleep', kind: 'sleep', title: 'Sommeil de la nuit', detail: m('Au lit à {0}. {1}', p.sleep, isMinor(p) ? 'À ton âge, le corps grandit la nuit.' : 'Le muscle se construit la nuit.'), target: isMinor(p) ? 8.5 : 7, unit: 'h', step: 0.5, xp: 15, stat: 'volonte', mandatory: false })
+  add({ id: 'posture', kind: 'posture', title: 'Pauses posture', detail: 'Une minute debout : menton rentré, épaules basses, dos long.', target: 3, unit: 'pauses', step: 1, xp: 10, stat: 'agilite', mandatory: false })
   if (weekday(date) === 0 && !isGentle(p)) add({ id: 'weigh', kind: 'weigh', title: 'Pesée du dimanche', detail: 'Le matin, à jeun, une seule fois par semaine.', target: 1, unit: 'pesée', step: 0, xp: 15, stat: 'volonte', mandatory: false })
   return { date, status: 'open', quests: q, workout: w.blocks, workoutName: w.name, meals, xp: 0, urgent: training || s.demo ? makeUrgent(s, date, kg) : undefined }
 }
@@ -61,18 +68,19 @@ export const dayDone = (d: Day) => d.quests.filter((q) => q.mandatory).every(que
 /** Verse l'XP des quêtes terminées et le bonus de journée parfaite. */
 export function settle(s: State, d: Day) {
   if (d.status === 'excused' || d.status === 'failed') return
-  let said = false
+  const said: string[] = []
   for (const q of d.quests) if (questDone(q) && !q.paid) {
-    said ||= q.id !== 'training'
+    if (q.id !== 'training') said.push(q.id)
     q.paid = true; d.xp += q.xp; s.gold += 2; gainXp(s, q.xp, q.stat)
   }
-  if (said && !(d.status === 'open' && dayDone(d))) verdict(s, d.date, false)
+  const shots = said.length ? lessonQuests(s, mentorOf(s, d.date), said) : undefined
+  if (said.length && !(d.status === 'open' && dayDone(d))) verdict(s, d.date, false, shots)
   if (d.status === 'open' && dayDone(d)) {
     d.status = 'complete'; s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak)
     const bonus = 40 + Math.min(30, s.streak * 2)
     d.xp += bonus; s.gold += 10; gainXp(s, bonus, 'volonte')
     say(s, 'reward', 'Journée validée', m('+{0} XP, +10 or', bonus), m('Série : {0} j. Demain, même exigence.', s.streak))
-    verdict(s, d.date, true)
+    verdict(s, d.date, true, shots)
     if (++s.keyProg >= keyGoal(s)) { s.keyProg = 0; s.keys++; say(s, 'reward', 'Clé de donjon obtenue', 'Une porte s’est ouverte près de toi.', 'Entre quand tu es prêt.') }
     if (s.streak === 7) { unlock(s, 'Sept portes'); s.freeMeal++; say(s, 'reward', 'Titre débloqué : Sept portes', '7 jours sans faillir.', '+1 repas libre') }
     if (s.streak === 30) { unlock(s, 'Volonté de fer'); s.restPass++; say(s, 'reward', 'Titre débloqué : Volonté de fer', '30 jours sans faillir.', '+1 passe de repos') }
@@ -123,8 +131,8 @@ export function adherence(s: State, from: string, to: string) {
   const l = Object.values(s.days).filter((d) => d.date >= from && d.date < to && d.status !== 'excused' && d.status !== 'open')
   return l.length ? l.filter((d) => d.status === 'complete').length / l.length : 0
 }
-export const evalDue = (s: State, today: string) => { const l = s.evals.at(-1); return !!l && diff(l.date, today) >= 30 }
-export const nextEval = (s: State) => addDays(s.evals.at(-1)?.date ?? s.start, 30)
+export const evalDue = (s: State, today: string) => { const l = s.evals.at(-1); return !!l && diff(l.date, today) >= MONTH }
+export const nextEval = (s: State) => addDays(s.evals.at(-1)?.date ?? s.start, MONTH)
 
 export function rebuildToday(s: State, today: string) {
   const old = s.days[today]; if (!old || old.status !== 'open') return

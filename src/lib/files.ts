@@ -8,7 +8,7 @@ export function download(name: string, text: string, type: string) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 5000)
 }
-const photoIds = (s: State) => [...s.evals.map((e) => e.photo), s.profile?.goalPhoto, ...(s.profile?.equipmentPhotos ?? [])].filter((x): x is string => !!x)
+const photoIds = (s: State) => [...s.evals.flatMap((e) => [e.photo, e.side]), s.profile?.goalPhoto, ...(s.profile?.equipmentPhotos ?? [])].filter((x): x is string => !!x)
 
 export async function exportBackup(s: State) {
   const photos: Record<string, string> = {}

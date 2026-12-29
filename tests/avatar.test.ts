@@ -10,7 +10,7 @@ const T = '2026-12-29', fresh = () => demoState(T)
 test('un jour raté : l’avatar rappelle le début, avec des faits vrais', () => {
   const s = fresh(), next = addDays(T, 1); s.streak = 9; s.days[T].status = 'open'; rollover(s, next)
   const a = s.msgs.find((x) => x.tone === 'avatar')!
-  expect(a.lines.some((l) => l.startsWith('Le {0}, tu as ouvert cette app') && l.includes('90'))).toBe(true)
+  expect(a.lines.some((l) => l.startsWith('Le {0}, tu as ouvert cette app') && l.includes('93'))).toBe(true)
   expect(moodOf(s, next)).toBe('fatigue')
 })
 test('les souvenirs ne citent que ce qui existe', () => {
@@ -35,12 +35,12 @@ test('hauts faits, rapport du lundi et lettres ne tombent qu’une fois', () => 
   const g = s.gold; checkFeats(s); expect(s.gold).toBeGreaterThan(g); const g2 = s.gold; checkFeats(s); expect(s.gold).toBe(g2)
   weekly(s, T); weekly(s, T); expect(s.msgs.filter((x) => x.title === 'Rapport de la semaine')).toHaveLength(1)
   mail(s, T); expect(s.letters[0].read).toBeFalsy(); mail(s, addDays(T, 1)); mail(s, addDays(T, 2)); expect(s.msgs.filter((x) => x.title === 'Une lettre de toi')).toHaveLength(1)
-  expect(totals(s).days).toBe(85)
+  expect(totals(s).days).toBe(88)
 })
 test('la lecture à voix haute traduit chaque phrase, valeurs comprises', async () => {
   const said: string[] = []
   Object.assign(globalThis, { window: globalThis, speechSynthesis: { cancel() {}, speak: (u: { text: string }) => said.push(u.text), getVoices: () => [] }, SpeechSynthesisUtterance: class { constructor(public text: string) {} } })
   const { speakAll } = await import('../src/engine/coach'), s = fresh()
   speakAll(talk('quit', s, T), true)
-  expect(said[0]).toMatch(/90|89/); expect(said[0]).not.toMatch(/\{\d\}|\u0001/)
+  expect(said[0]).toMatch(/92|88/); expect(said[0]).not.toMatch(/\{\d\}|\u0001/)
 })

@@ -1,4 +1,4 @@
-import { Volume2 } from 'lucide-react'
+import { Play, Volume2 } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { speakAll } from '../engine/coach'
 import { CHAPTERS, chapter, lead, MENTORS, opensOn } from '../engine/mentors'
@@ -20,9 +20,9 @@ export default function Mentor({ who, lines, auto = true, big, dark, children }:
     <Face who={who} /><div className="bubble"><p className="tag"><b>{M.name}</b> · <span>{M.role}</span></p><div>{lines.map((l, i) => <p key={i}>{l}</p>)}</div><button className="icon" aria-label="Écouter" onClick={() => speakAll(lines, true, M.pitch)}><Volume2 /></button></div>{children}
   </div>
 }
-export function Toast({ msg, onDone }: { msg: SysMsg; onDone: () => void }) {
-  useEffect(() => { const id = setTimeout(onDone, 9000); return () => clearTimeout(id) }, [msg.id]) // eslint-disable-line
-  return <div className="toast" role="status" onClick={onDone}><Mentor who={msg.who!} lines={msg.lines} /></div>
+export function Toast({ msg, onDone, onFilm }: { msg: SysMsg; onDone: () => void; onFilm: () => void }) {
+  useEffect(() => { const id = setTimeout(onDone, 12000); return () => clearTimeout(id) }, [msg.id]) // eslint-disable-line
+  return <div className="toast" role="status" onClick={onDone}><Mentor who={msg.who!} lines={msg.lines}>{msg.shots && <button className="btn sm" onClick={(e) => { e.stopPropagation(); onFilm() }}><Play /><span>Voir pourquoi, en vidéo</span></button>}</Mentor></div>
 }
 /** Seul moment où les deux maîtres sourient. */
 export function Finale({ msg, onDone }: { msg: SysMsg; onDone: () => void }) {

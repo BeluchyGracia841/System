@@ -62,3 +62,11 @@ Pas de déficit calorique avant 18 ans, en cas de grossesse ou de trouble alimen
 - **Feu intérieur** : la série de jours donne jusqu'à 10 % d'XP en plus.
 - **Route d'un an** : 12 chapitres, un tous les 30 jours. Les maîtres ne sourient qu'au bout, après un an et tous les objectifs remplis.
 - Les reproches portent sur l'effort, jamais sur le corps. Une personne qui s'arrête par douleur n'est pas grondée.
+
+## Trois piliers et mois de 31 jours
+
+- **Hauteur** (posture, hanches, sommeil), **perte de poids** (marche, cardio, repas) et **musculation**. Chaque séance travaille les trois ; une priorité tourne chaque jour.
+- L'app ne promet pas de faire grandir un adulte : elle mesure la posture et la taille debout, sans jamais baisser la note.
+- Après chaque séance, une **vidéo 3D** du maître explique les exercices faits ce jour-là. Elle est jouée en direct sur l'appareil, donc hors ligne. Les autres quêtes proposent la leur dans un bouton.
+- Un mois dure **31 jours**. Le maître demande ensuite photo, taille, poids et tests, analyse le tout sur l'appareil, puis ouvre le mois suivant.
+- Photo de profil facultative : angle entre l'oreille et l'épaule. C'est une estimation, pas un avis médical.

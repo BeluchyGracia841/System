@@ -8,9 +8,9 @@ import { makePlate } from './plate'
 import type { HumanOpts, Look } from './human'
 import { aura, floor, frame, lights, me } from './stage'
 
-interface Props { exercise?: string; plate?: MealItem[]; accent: string; muscles?: Muscle[]; paused?: boolean; runKey?: string | number; label: string; className?: string; spin?: boolean; shape?: Shape; look?: Look; crest?: number; sex?: 'h' | 'f'; wear?: Partial<HumanOpts> }
+interface Props { exercise?: string; plate?: MealItem[]; accent: string; muscles?: Muscle[]; paused?: boolean; runKey?: string | number; label: string; className?: string; spin?: boolean; shape?: Shape; look?: Look; crest?: number; sex?: 'h' | 'f'; wear?: Partial<HumanOpts>; close?: boolean }
 
-export default function Viewer({ exercise, plate, accent, muscles, paused, runKey, label, className = '', spin, shape, look, crest, sex, wear }: Props) {
+export default function Viewer({ exercise, plate, accent, muscles, paused, runKey, label, className = '', spin, shape, look, crest, sex, wear, close }: Props) {
   const host = useRef<HTMLDivElement>(null), pausedRef = useRef(paused), clock = useRef(0)
   const [fail, setFail] = useState(false)
   pausedRef.current = paused
@@ -34,7 +34,7 @@ export default function Viewer({ exercise, plate, accent, muscles, paused, runKe
     const fit = () => {
       const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return
       r.setSize(w, h); cam.aspect = w / h
-      if (!moved) { if (rig) ctl.target.copy(frame(cam, rig, spin ? 25 : 52)); else { const d = Math.max(4.1, 4.6 / cam.aspect); cam.position.set(0, d * .62, d * .82); ctl.target.set(0, 0, -.05) } }
+      if (!moved) { if (rig && close) { const d = Math.max(2.5, 1.75 / cam.aspect); cam.position.set(d * .22, 1.5, d); ctl.target.set(0, 1.36, 0) } else if (rig) ctl.target.copy(frame(cam, rig, spin ? 25 : 52)); else { const d = Math.max(4.1, 4.6 / cam.aspect); cam.position.set(0, d * .62, d * .82); ctl.target.set(0, 0, -.05) } }
       cam.updateProjectionMatrix()
     }
     const ro = new ResizeObserver(fit); ro.observe(el); fit()

@@ -48,6 +48,27 @@ export async function analyseBody(data: string): Promise<Shape> {
   } finally { r.close() }
 }
 
+/** Angle entre l'oreille et l'épaule, vu de profil. 0 = tête bien au-dessus des épaules. */
+export async function analyseProfile(data: string): Promise<number> {
+  const img = await load(data)
+  let lm: PoseLandmarker
+  try { lm = await getPose() } catch { throw new VisionError('Le module d’analyse n’est pas encore téléchargé. Connecte-toi une fois à Internet, puis réessaie.') }
+  const r = lm.detect(img)
+  try {
+    if (!r.landmarks.length) throw new VisionError('Aucun corps détecté. Place-toi de profil, en entier, avec une bonne lumière.')
+    if (r.landmarks.length > 1) throw new VisionError('Plusieurs personnes détectées. Une seule personne sur la photo.')
+    return neckAngle(r.landmarks[0], img.naturalWidth, img.naturalHeight)
+  } finally { r.close() }
+}
+type Pt = { x: number; y: number; visibility?: number }
+export function neckAngle(p: Pt[], w: number, h: number) {
+  const side = (p[7].visibility ?? 0) + (p[11].visibility ?? 0) >= (p[8].visibility ?? 0) + (p[12].visibility ?? 0) ? 0 : 1, ear = p[7 + side], sh = p[11 + side], hip = p[23 + side]
+  const torso = (hip.y - sh.y) * h, wide = Math.abs(p[11].x - p[12].x) * w
+  if (torso <= 0 || wide > torso * .45) throw new VisionError('Tu es de face. Tourne-toi bien de profil, regard droit devant.')
+  const up = (sh.y - ear.y) * h; if (up <= 0) throw new VisionError('Ta tête n’est pas visible. Recule un peu et recommence.')
+  return Math.round((Math.atan2(Math.abs(ear.x - sh.x) * w, up) * 180) / Math.PI)
+}
+
 export async function detectEquipment(data: string): Promise<string[]> {
   const img = await load(data)
   let c: ImageClassifier

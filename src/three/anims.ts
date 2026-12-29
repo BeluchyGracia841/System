@@ -9,7 +9,7 @@ export interface Pose {
   f?: V3; fl?: V3; fp?: number; fpl?: number
 }
 export type Key = [Pose, number, number?] // pose, durée pour y arriver, maintien
-export type PropId = 'mat' | 'bench' | 'chair' | 'wall' | 'pullbar' | 'box' | 'bike' | 'treadmill' | 'press' | 'seat' | 'lowseat'
+export type PropId = 'mat' | 'bench' | 'chair' | 'wall' | 'wallb' | 'pullbar' | 'box' | 'bike' | 'treadmill' | 'press' | 'seat' | 'lowseat'
 export type HandProp = 'db' | 'dbz' | 'one' | 'bar' | 'barback' | 'kb' | 'band' | 'latbar' | 'cable' | 'rope'
 export interface Anim { keys: Key[]; props?: PropId[]; hand?: HandProp; kp?: V3; kpl?: V3; ep?: V3; view?: number; linear?: boolean }
 
@@ -88,6 +88,11 @@ export const ANIMS: Record<string, Anim> = {
   climber: { props: ['mat'], kp: [.1, -.5, 1], keys: both([[{ ...pushTop }, .3], [{ ...pushTop, f: [.1, .2, -.22], fl: PLANK_F, fp: 70, fpl: 80 }, .35, .05]]) },
   corde: { hand: 'rope', keys: [[stand({ p: [.9, 0], hs: [.16, -.36, .16] }), .3], [stand({ p: [1.0, 0], hs: [.16, -.37, .16], f: [.09, .16, 0], fp: 28 }), .3]] },
   burpee: { keys: [[{ p: [.96, 0], t: 2, h: [.24, .85, .06], f: F }, .5, .1], [{ p: [.42, -.16], t: 66, h: [.22, .07, .3], f: F, fp: 15 }, .7], [{ ...pushTop, p: [.42, -.19], h: [.22, .07, .3], f: [.1, .16, -1] }, .6, .3], [{ p: [.42, -.16], t: 66, h: [.22, .07, .3], f: F, fp: 15 }, .6], [{ p: [1.12, 0], t: 0, h: [.2, 2.0, .03], f: [.11, .27, 0], fp: 45 }, .5, .05]] },
+  ange: { props: ['wallb'], ep: [1, -.5, -.1], keys: [[{ p: [.95, 0], t: -1, hs: [.3, .16, .02], f: [.12, .08, .07] }, 2, .3], [{ p: [.95, 0], t: -1, hs: [.2, .5, .02], f: [.12, .08, .07] }, 2.2, .5]] },
+  nuque: { keys: [[stand({ t: 4, c: 10, hd: 16 }), 1.8, .2], [stand({ t: 0, c: -5, hd: -4 }), 1.6, 1.4]] },
+  cobra: { props: ['mat'], ep: [.5, .2, -1], keys: [[{ p: [.12, 0], t: 86, c: -4, h: [.24, .06, .42], f: [.1, .1, -.86], fp: 165 }, 2, .3], [{ p: [.13, 0], t: 68, c: -34, hd: -10, h: [.24, .06, .42], f: [.1, .1, -.86], fp: 165 }, 2.4, 1.4]] },
+  ciel: { keys: [[stand({ hs: [.12, .3, .1] }), 1.8, .2], [stand({ p: [1.01, .03], t: -1, hs: [-.12, .55, .02], f: [.11, .155, 0], fp: 36 }), 2, 1.3]] },
+  suspension: { props: ['pullbar'], ep: [.7, -1, -.1], keys: [[{ p: [1.2, 0], t: 0, h: [.27, 2.2, .04], f: [.08, .42, -.22], fp: 45 }, 2, 1], [{ p: [1.23, .02], t: 3, h: [.27, 2.2, .04], f: [.08, .44, -.2], fp: 45 }, 2, 1]] },
   chat_vache: { props: ['mat'], kp: DOWN, keys: [[quad({ t: 72, c: 38, hd: 28 }), 2.3, .2], [quad({ t: 102, c: -34, hd: -28 }), 2.3, .2]] },
   enfant: { props: ['mat'], kp: [0, -.1, 1], keys: [[quad(), 2.2, .3], [{ p: [.25, -.4], t: 96, h: [.18, .07, .58], f: [.1, .08, -.43], fp: 165 }, 2.5, 2]] },
   psoas: { props: ['mat'], kpl: [0, -1, .5], keys: [[{ p: [.52, -.14], t: 4, hs: [-.02, -.42, .16], f: [.1, .08, .36], fl: [.1, .1, -.62], fpl: 150 }, 2, .5], [{ p: [.44, .04], t: -3, hs: [-.02, -.42, .16], f: [.1, .08, .36], fl: [.1, .1, -.7], fpl: 150 }, 2.5, 2]] },

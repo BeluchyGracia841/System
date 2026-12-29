@@ -17,6 +17,7 @@ const mix = (a: Full, b: Full, k: number): Full => {
 /** Attitudes de l'avatar : épuisé après des échecs, fier après une série. */
 const MOODS: Record<string, Anim> = {
   fatigue: { keys: [[{ p: [.9, -.02], t: 9, c: 16, hd: 20, hs: [.02, -.5, .12], f: [.12, .08, 0] }, 2.6, .2], [{ p: [.89, -.02], t: 11, c: 20, hd: 25, hs: [.02, -.5, .13], f: [.12, .08, 0] }, 2.6, .2]] },
+  parle: { keys: [[{ p: [.95, 0], t: 1, c: 2, hd: 2, hs: [.1, -.3, .3], hsl: [.09, -.5, .05], f: [.15, .08, 0] }, .9, .5], [{ p: [.95, .01], t: 3, c: 0, tw: 6, hd: -4, hs: [.16, -.16, .34], hsl: [.08, -.42, .16], f: [.15, .08, 0] }, .8, .6], [{ p: [.955, 0], t: 0, c: -3, tw: -6, hd: 3, hs: [.09, -.46, .1], hsl: [.15, -.18, .33], f: [.15, .08, 0] }, 1, .6]] },
   fier: { ep: [1, .1, -.3], keys: [[{ p: [.955, 0], t: -3, c: -6, hd: -5, hs: [.07, -.4, .0], f: [.17, .08, 0] }, 2.4, .2], [{ p: [.96, 0], t: -4, c: -9, hd: -7, hs: [.07, -.4, -.01], f: [.17, .08, 0] }, 2.4, .2]] },
 }
 export interface Rig { root: T.Group; update: (time: number) => void; box: T.Box3; dispose: () => void }
@@ -57,6 +58,7 @@ export function makeFigure(id: string, o: HumanOpts): Rig {
     if (pr === 'bench') inclined ? (box(.9, .06, .34, 0, .46, .46), [1, -1].forEach((s) => box(.05, .43, .3, s * .38, .215, .46, steel))) : (box(.3, .08, 1.16, 0, .41, -.42), [-.85, .02].forEach((z) => box(.24, .37, .05, 0, .185, z, steel)))
     if (pr === 'chair') { box(.44, .04, .42, 0, .44, -.42); box(.44, .5, .04, 0, .72, -.64); for (const x of [-.19, .19]) for (const z of [-.24, -.6]) box(.035, .43, .035, x, .215, z, steel) }
     if (pr === 'wall') { const g = box(1.5, 2, .04, 0, 1, .73, keep(new T.MeshStandardMaterial({ color: accent, transparent: true, opacity: .2, depthWrite: false }))); g.castShadow = false }
+    if (pr === 'wallb') { const g = box(1.5, 2.1, .04, 0, 1.05, -.2, keep(new T.MeshStandardMaterial({ color: accent, transparent: true, opacity: .2, depthWrite: false }))); g.castShadow = false }
     if (pr === 'box') box(.8, .3, .42, 0, .15, .44)
     if (pr === 'pullbar') { const b = mesh(new T.CylinderGeometry(.018, .018, 1.3, 12), steel); b.rotation.z = Math.PI / 2; b.position.set(0, 2.2, .04); for (const s of [1, -1]) box(.05, 2.25, .05, s * .65, 1.125, .04) }
     if (pr === 'seat' || pr === 'lowseat') { const y = pr === 'seat' ? .46 : .34; box(.36, .06, .42, 0, y, -.02); box(.08, y, .3, 0, y / 2, -.02, steel); if (pr === 'lowseat') { box(.5, .34, .04, 0, .3, .86); box(.08, 1.1, .08, 0, .55, 1.3, steel) } else { box(.06, 2.2, .06, 0, 1.1, .5, steel); box(.06, .06, .5, 0, 2.2, .28, steel) } }

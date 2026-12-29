@@ -3,7 +3,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { currentWeight } from './engine/body'
 import { setSound, setVoice, sfx } from './engine/coach'
 import { gateBlocks, nextBoss, type Boss } from './engine/game'
-import { clearGate, gainXp, say, need, rankOf } from './engine/quests'
+import { clearGate, film, gainXp, say, need, rankOf } from './engine/quests'
 import { getLang, m, setLang } from './i18n'
 import { readBackup } from './lib/files'
 import { enterDemo, exitDemo, replace, saveError, tick, today, update, useStore } from './lib/store'
@@ -22,9 +22,10 @@ import Avatar from './screens/Avatar'
 import Forge from './screens/Forge'
 import { forgeBlocks, winForge } from './engine/mentors'
 import Mentor, { Finale, Toast } from './ui/Mentor'
-import type { Block } from './engine/types'
+import type { Block, SysMsg } from './engine/types'
 import Talk from './ui/Talk'
 import { auraColor, auraInk, Bar, Modal, ThemeToggle } from './ui/kit'
+import Film from './ui/Film'
 import Motes from './ui/Motes'
 
 const TABS = [['quetes', 'Quêtes', ScrollText], ['donjon', 'Donjon', DoorOpen], ['forge', 'Forge', Flame], ['nutrition', 'Repas', Utensils], ['evolution', 'Évolution', ChartSpline], ['arsenal', 'Arsenal', Dumbbell], ['avatar', 'Avatar', PersonStanding], ['joueur', 'Joueur', UserRound]] as const
@@ -46,6 +47,7 @@ export default function App() {
   if (!s.profile) return <div className="app-bg" key={lang}><Motes color="#4fb4ff" />{join ? <Onboarding onCancel={() => setJoin(false)} /> : <Start onStart={() => setJoin(true)} onImport={async (f) => { try { replace(await readBackup(await f.text())) } catch (e) { setErr(e instanceof SyntaxError ? 'Ce fichier n’est pas une sauvegarde Éveil.' : (e as Error).message) } }} />}{err && <Modal title="Restauration impossible" onClose={() => setErr('')}><p>{err}</p></Modal>}</div>
   const d = s.days[t]; if (!d) return null
   const rank = rankOf(s.level), color = auraColor(s), next = () => update((x) => { x.msgs = x.msgs.filter((y) => y.id !== msg?.id) })
+  const watch = (k: SysMsg) => update((x) => { x.msgs = x.msgs.filter((y) => y.id !== k.id); film(x, k.who!, t, 'Pourquoi ces quêtes', k.shots!) })
   const enter = () => { const b = nextBoss(s, t).boss; setSes({ kind: 'gate', name: b.name, blocks: gateBlocks(s, t, currentWeight(s)), boss: b }) }
   const strike = (b: Block) => setSes({ kind: 'forge', name: 'La Forge', blocks: forgeBlocks(b), trial: b })
   return <div className="app" key={lang} style={{ '--sys': isLight() ? auraInk(s) : color, '--aura': color } as CSSProperties}>
@@ -68,7 +70,8 @@ export default function App() {
       </main></>}
     {edit && <EditModal s={s} edit={edit} onClose={() => setEdit(null)} />}
     {msg && !quiet && (msg.tone === 'awaken' ? <Awakening key={msg.id} msg={msg} color={color} onDone={next} />
-      : msg.tone === 'toast' ? <Toast msg={msg} onDone={next} /> : msg.tone === 'finale' ? <Finale msg={msg} onDone={next} />
-      : <Modal key={msg.id} title={msg.title} tone={`sys ${msg.tone}`} onClose={next}>{msg.tone === 'avatar' ? <Talk s={s} lines={msg.lines} /> : msg.tone === 'mentor' ? <Mentor who={msg.who!} big lines={msg.lines} /> : msg.lines.map((l, i) => <p key={i}>{l}</p>)}<button className="btn big" autoFocus onClick={next}>{msg.tone === 'penalty' ? 'J’assume' : msg.tone === 'avatar' ? 'On y va' : msg.tone === 'mentor' ? 'Oui, maître' : 'Compris'}</button></Modal>)}
+      : msg.tone === 'video' ? <Film key={msg.id} s={s} title={msg.title} shots={msg.shots!} onDone={next} />
+      : msg.tone === 'toast' ? <Toast msg={msg} onDone={next} onFilm={() => watch(msg)} /> : msg.tone === 'finale' ? <Finale msg={msg} onDone={next} />
+      : <Modal key={msg.id} title={msg.title} tone={`sys ${msg.tone}`} onClose={next}>{msg.tone === 'avatar' ? <Talk s={s} lines={msg.lines} /> : msg.tone === 'mentor' ? <Mentor who={msg.who!} big lines={msg.lines} /> : msg.lines.map((l, i) => <p key={i}>{l}</p>)}{msg.shots && <button className="btn ghost" onClick={() => watch(msg)}>Voir la vidéo du maître</button>}<button className="btn big" autoFocus onClick={() => { next(); if (msg.photo) go('evolution') }}>{msg.photo ? 'Passer le bilan' : msg.tone === 'penalty' ? 'J’assume' : msg.tone === 'avatar' ? 'On y va' : msg.tone === 'mentor' ? 'Oui, maître' : 'Compris'}</button></Modal>)}
   </div>
 }

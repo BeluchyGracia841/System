@@ -1,6 +1,7 @@
 import { EXERCISES, EX, available, type Exercise, type Pattern } from '../data/exercises'
 import { bmi, isLimited, isMinor } from './body'
 import { diff, hash, weekday } from './dates'
+import { focusOf } from './pillars'
 import { m } from '../i18n'
 import type { Block, Profile, State } from './types'
 
@@ -50,6 +51,7 @@ export function buildWorkout(p: Profile, s: State, date: string, weight: number)
     { ex: 'marche_place', sets: 1, reps: 60, time: true, rest: 10, phase: 'warm' },
     { ex: 'chat_vache', sets: 1, reps: 40, time: true, rest: 10, phase: 'warm' },
   ]
+  const focus = focusOf(s, date), posture = postureSet(p, date, focus === 'hauteur' ? 3 : 2, caps(p, weight, week, s.intensity).level, limited ? 25 : 35)
   const order = p.days.slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
   const nth = Math.max(0, order.indexOf(weekday(date))) + week * order.length
   const split = SPLITS[nth % SPLITS.length]
@@ -59,8 +61,8 @@ export function buildWorkout(p: Profile, s: State, date: string, weight: number)
   const rest = p.goal === 'muscle' ? 75 : 50
   const main: Block[] = []
   const used: string[] = []
-  const budget = p.minutes * 60 - [...warm, ...cool].reduce((a, b) => a + blockSeconds(b), 0)
-  const cardioShare = p.goal === 'muscle' ? .12 : p.goal === 'seche' ? .3 : .2
+  const budget = p.minutes * 60 - [...warm, ...posture, ...cool].reduce((a, b) => a + blockSeconds(b), 0)
+  const cardioShare = (p.goal === 'muscle' ? .12 : p.goal === 'seche' ? .3 : .2) + (focus === 'perte' ? .08 : focus === 'muscle' ? -.05 : 0)
   for (const pat of split.slots) {
     const e = choose(p, weight, week, s.intensity, pat, seed + split.name, used)
     if (!e) continue
@@ -73,8 +75,13 @@ export function buildWorkout(p: Profile, s: State, date: string, weight: number)
   const rounds = Math.max(2, Math.min(10, Math.floor(left / 60)))
   const c1 = choose(p, weight, week, s.intensity, 'cardio', seed + date, used)
   const cardio: Block[] = c1 ? [{ ex: c1.id, sets: rounds, reps: limited || week < 4 ? 30 : 40, time: true, rest: limited || week < 4 ? 30 : 20, phase: 'cardio' }] : []
-  return { name: deload ? m('Semaine légère · {0}', split.name) : split.name, blocks: [...warm, ...main, ...cardio, ...cool] }
+  return { name: deload ? m('Semaine légère · {0}', split.name) : split.name, blocks: [...warm, ...posture, ...main, ...cardio, ...cool] }
 }
-export function buildRecovery(): { name: string; blocks: Block[] } {
-  return { name: 'Récupération active', blocks: ['chat_vache', 'psoas', 'flexion', 'enfant'].map((ex) => ({ ex, sets: 2, reps: 40, time: true, rest: 8, phase: 'cool' as const })) }
+/** Gestes de posture du jour. Ils redressent, ils n'allongent pas les os. */
+export function postureSet(p: Profile, date: string, n: number, level: number, reps: number): Block[] {
+  const l = EXERCISES.filter((e) => e.pattern === 'posture' && e.level <= level && available(e, p.equipment) && !(e.id === 'cobra' && p.health.includes('grossesse')))
+  return l.sort((a, b) => hash(date + a.id) - hash(date + b.id)).slice(0, n).map((e) => ({ ex: e.id, sets: 1, reps, time: true, rest: 5, phase: 'posture' as const }))
+}
+export function buildRecovery(p: Profile, date: string): { name: string; blocks: Block[] } {
+  return { name: 'Récupération active', blocks: [{ ex: 'chat_vache', sets: 2, reps: 40, time: true, rest: 8, phase: 'warm' }, ...postureSet(p, date, 3, 0, 40).map((b) => ({ ...b, sets: 2, rest: 8 })), ...['psoas', 'enfant'].map((ex) => ({ ex, sets: 2, reps: 40, time: true, rest: 8, phase: 'cool' as const }))] }
 }

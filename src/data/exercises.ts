@@ -1,4 +1,4 @@
-export type Pattern = 'squat' | 'fente' | 'hanche' | 'pousse_h' | 'pousse_v' | 'tire_h' | 'tire_v' | 'bras' | 'tronc' | 'mollets' | 'cardio' | 'mobilite'
+export type Pattern = 'squat' | 'fente' | 'hanche' | 'pousse_h' | 'pousse_v' | 'tire_h' | 'tire_v' | 'bras' | 'tronc' | 'mollets' | 'cardio' | 'mobilite' | 'posture'
 export type Muscle = 'quadriceps' | 'fessiers' | 'ischios' | 'mollets' | 'pectoraux' | 'dos' | 'epaules' | 'bras' | 'abdos' | 'coeur'
 export interface Exercise {
   id: string; name: string; pattern: Pattern; needs: string[][]; level: 0 | 1 | 2; impact: 0 | 1 | 2
@@ -51,6 +51,11 @@ export const EXERCISES: Exercise[] = [
   X('jack', 'Jumping jacks', 'cardio', [], 1, 2, ['coeur', 'mollets', 'epaules'], 1.1, ['Réception souple', 'Bras complets', 'Respire régulièrement'], 'Atterrir jambes raides', 'Fais la version sans saut', true),
   X('corde', 'Corde à sauter', 'cardio', [['corde']], 1, 2, ['coeur', 'mollets'], .6, ['Petits sauts', 'Les poignets tournent la corde', 'Coudes près du corps'], 'Sauter trop haut', 'Mime le geste sans corde', true),
   X('burpee', 'Burpees', 'cardio', [], 2, 2, ['coeur', 'pectoraux', 'quadriceps'], 4.5, ['Mains au sol, pieds en arrière', 'Reviens accroupi', 'Saute bras tendus'], 'Laisser le dos s’effondrer', 'Supprime le saut', true),
+  X('ange', 'Anges debout', 'posture', [], 0, 0, ['dos', 'epaules'], 5, ['Dos, fesses et tête contre le mur', 'Glisse les bras vers le haut', 'Côtes basses, sans cambrer'], 'Décoller le bas du dos', 'Avance un peu les pieds', true),
+  X('nuque', 'Rentrée de menton', 'posture', [], 0, 0, ['dos'], 5, ['Regard à l’horizontale', 'Recule la tête, comme un tiroir', 'Tiens deux secondes, relâche'], 'Baisser ou lever le menton', 'Fais-le allongé sur le dos', true),
+  X('cobra', 'Cobra doux', 'posture', [], 0, 0, ['dos', 'abdos'], 6, ['Allongé sur le ventre, mains sous les épaules', 'Ouvre la poitrine vers l’avant', 'Hanches au sol, épaules basses'], 'Forcer dans le bas du dos', 'Reste sur les avant-bras', true),
+  X('ciel', 'Étirement vers le ciel', 'posture', [], 0, 0, ['dos', 'epaules', 'mollets'], 5, ['Doigts croisés, paumes vers le haut', 'Monte sur la pointe des pieds', 'Grandis-toi en soufflant'], 'Cambrer pour monter plus haut', 'Garde les talons au sol', true),
+  X('suspension', 'Suspension à la barre', 'posture', [['traction']], 1, 0, ['dos', 'epaules', 'bras'], 6, ['Prise ferme, bras tendus', 'Épaules actives, loin des oreilles', 'Respire lentement'], 'Lâcher la barre d’un coup', 'Garde la pointe des pieds au sol', true),
   X('chat_vache', 'Chat-vache', 'mobilite', [], 0, 0, ['dos', 'abdos'], 5, ['Mains sous les épaules', 'Arrondis en soufflant', 'Creuse en inspirant'], 'Aller trop vite', 'Réduis l’amplitude', true),
   X('enfant', 'Posture de l’enfant', 'mobilite', [], 0, 0, ['dos', 'epaules'], 7, ['Fesses vers les talons', 'Bras loin devant', 'Relâche la nuque'], 'Forcer sur les genoux', 'Mets un coussin sous les fesses', true),
   X('psoas', 'Étirement de hanche', 'mobilite', [], 0, 0, ['quadriceps', 'fessiers'], 7, ['Genou arrière sur un tapis', 'Avance le bassin', 'Change de côté à mi-temps'], 'Cambrer le dos', 'Reste debout, une main au mur', true),
@@ -60,7 +65,7 @@ export const EX = Object.fromEntries(EXERCISES.map((e) => [e.id, e])) as Record<
 
 export const PATTERN_NAMES: Record<Pattern, string> = {
   squat: 'Jambes', fente: 'Jambes', hanche: 'Hanches et fessiers', pousse_h: 'Poussée', pousse_v: 'Épaules', tire_h: 'Tirage', tire_v: 'Tirage',
-  bras: 'Bras', tronc: 'Abdos et gainage', mollets: 'Mollets', cardio: 'Cardio', mobilite: 'Mobilité',
+  bras: 'Bras', tronc: 'Abdos et gainage', mollets: 'Mollets', cardio: 'Cardio', mobilite: 'Mobilité', posture: 'Posture',
 }
 
 export interface Equip { id: string; name: string; gymOnly?: boolean; words: string[]; labels?: string[] }

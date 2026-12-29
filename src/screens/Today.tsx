@@ -1,13 +1,15 @@
 import { Check, Clock, Minus, Play, Plus, ShieldAlert, Flame, Zap } from 'lucide-react'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { currentWeight, isGentle, isLimited } from '../engine/body'
+import { currentWeight, isLimited } from '../engine/body'
 import { coachLine } from '../engine/coach'
-import { diff, fmt } from '../engine/dates'
-import { dayDone, evalDue, excuse, nextEval, questDone, rebuildToday } from '../engine/quests'
+import { fmt } from '../engine/dates'
+import { dayDone, evalDue, excuse, questDone, rebuildToday } from '../engine/quests'
 import { workoutMinutes } from '../engine/training'
 import { isBad, moodOf, shapeOf, talk } from '../engine/avatar'
 import { mentorOf, orderOf, MENTORS } from '../engine/mentors'
 import Mentor, { Road } from '../ui/Mentor'
+import { Films, MonthPanel, Pillars } from '../ui/Month'
+import { monthDay } from '../engine/pillars'
 import Talk from '../ui/Talk'
 import type { Quest, State } from '../engine/types'
 import { today, update } from '../lib/store'
@@ -52,14 +54,15 @@ export default function Today({ s, onSession, onUrgent, onTab }: { s: State; onS
   return <div className="cols">
     <div className="col">
       <section className="hero">
-        <div className="hero-t"><p className="tag">{fmt(t, { weekday: 'long', day: 'numeric', month: 'long' })} · {m('Jour {0} sur 365', diff(s.start, t) + 1)}</p><h1>{coachLine(s, d, new Date().getHours())}</h1>
+        <div className="hero-t"><p className="tag">{fmt(t, { weekday: 'long', day: 'numeric', month: 'long' })} · {m('Mois {0} · Jour {1} sur 31', Math.min(12, s.evals.length), monthDay(s, t))}</p><h1>{coachLine(s, d, new Date().getHours())}</h1>
           <div className="hero-m"><span><Clock /><Countdown /></span><span><Flame /><b>{m('{0} j', s.streak)}</b></span><span><Zap /><b>{power(s).toLocaleString(locale())}</b></span></div></div>
         <div className="hero-fig"><Suspense fallback={null}><Viewer exercise={moodOf(s, t)} accent={color} label="Ton avatar" shape={shapeOf(s)} /></Suspense><button className="btn ghost sm" onClick={() => onTab('avatar')}>Lui parler</button></div>
       </section>
-      {evalDue(s, t) && <Panel tone="gold" title="Bilan du mois exigé"><p>30 jours sont passés. Présente-toi : poids, mesures, photo.</p><button className="btn" onClick={() => onTab('evolution')}>Passer le bilan</button></Panel>}
+      {evalDue(s, t) && <Panel tone="gold" title="Bilan du mois exigé"><p>Les 31 jours sont passés. Ton maître attend ta photo et tes mesures.</p><button className="btn" onClick={() => onTab('evolution')}>Passer le bilan</button></Panel>}
       {whisper && <Panel title="Ton avatar te parle"><Talk s={s} lines={whisper} auto={false} /></Panel>}
       {ug && <Panel tone="urgent" title="Quête urgente" side={<b>+40 XP</b>}><p>{m('{0} : {1} séries de {2}. La porte se ferme à {3} h.', EX[ug.block.ex].name, ug.block.sets, ug.block.time ? `${ug.block.reps} s` : ug.block.reps, ug.to)}</p><button className="btn" onClick={onUrgent}>Répondre à l’appel</button></Panel>}
       {open && <Mentor who={who} auto={false} lines={todo ? [orderOf(todo)] : [m('Rendez-vous demain avec {0}.', MENTORS[who === 'brakka' ? 'sevrin' : 'brakka'].name)]} />}
+      {open && <Pillars s={s} />}
       <Panel title="Quêtes du jour" side={<b>{done} / {man.length}</b>}>
         <ul className="quests">{d.quests.map((q) => <li key={q.id} className={`${q.kind === 'penalty' ? 'pen' : ''} ${questDone(q) ? 'done' : ''}`}>
           <div className="q-t"><b>{q.title}</b>{!q.mandatory && <i>bonus</i>}<span className="xp">+{q.xp} XP</span></div>
@@ -73,10 +76,11 @@ export default function Today({ s, onSession, onUrgent, onTab }: { s: State; onS
     </div>
     <div className="col">
       <button className={`gate-card ${lock ? 'shut' : ''}`} style={{ '--g': boss.color } as React.CSSProperties} onClick={() => onTab('donjon')}><Body bust front={false} look="boss" crest={boss.crest} sex={boss.sex} color={boss.color} label="" /><span><small>{gateName(boss)}</small><b>{boss.name}</b><small>{lock === 'done' ? 'Porte déjà franchie' : lock ? 'Porte fermée' : 'Porte ouverte'}</small></span></button>
+      <MonthPanel s={s} />
+      <Films s={s} />
       <Road s={s} />
       {open && <Panel title="Chrono de marche"><p>{d.walkStart ? 'Le chrono continue même écran éteint.' : 'Lance-le en partant, arrête-le au retour. Les minutes vont dans ta quête.'}</p><button className={`btn ${d.walkStart ? '' : 'ghost'}`} onClick={walk}>{d.walkStart ? <><span>Arrêter</span> · <WalkTimer start={d.walkStart} /></> : 'Démarrer la marche'}</button></Panel>}
       {limited && <Panel tone="warn" title="Avis médical en attente"><p>Ton plan reste doux tant qu’un médecin n’a pas donné son accord. Prends ce rendez-vous cette semaine.</p><button className="btn ghost" onClick={() => update((x) => { x.profile!.medicalOk = true; rebuildToday(x, t) })}>J’ai l’accord du médecin</button></Panel>}
-      <Panel title="Prochain bilan"><p className="big-n">{Math.max(0, diff(t, nextEval(s)))} <small>jours</small></p><p>{isGentle(p) ? 'Régularité et performance.' : 'Photo, poids, mesures et tests. Pas de progrès, pas de coffre.'}</p></Panel>
       {p.why && <Panel title="Ta raison"><p className="why">{p.why}</p></Panel>}
       {open && d.status === 'open' && <button className="link danger" onClick={() => setRest(true)}><ShieldAlert /><span>Je suis malade ou blessé</span></button>}
     </div>

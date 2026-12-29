@@ -1,10 +1,11 @@
 import { m } from '../i18n'
-import { currentWeight, isBlocked, isLimited } from './body'
+import { currentWeight, isBlocked, isGentle, isLimited } from './body'
 import { addDays, diff, hash } from './dates'
-import { questDone, say } from './quests'
+import { evalDue, questDone, say } from './quests'
+import { focusOf, MONTH, nameOf, YEAR } from './pillars'
 import { choose, weekOf } from './training'
 import { totals } from './avatar'
-import type { Block, HairStyle, MentorId, Quest, Sex, Shape, State } from './types'
+import type { Block, HairStyle, MentorId, Quest, Sex, Shape, Shot, State } from './types'
 
 /** Deux instructeurs originaux : l'un garde les portes, l'autre tient la Forge. */
 export const MENTORS: Record<MentorId, { name: string; role: string; color: string; ink: string; pitch: number; wear: { sex: Sex; shape: Shape; gear: number; glow: number; skin: string; hair: string; style: HairStyle; top: string; low: string; mark: number } }> = {
@@ -23,6 +24,7 @@ const HELLO: Lines = {
 const ORDER: Record<Quest['kind'], string> = {
   training: 'Mission : ta séance. Chaque série jusqu’au bout, avec une forme propre.', mobility: 'Mission : récupérer. Le métal qu’on ne laisse pas refroidir casse.',
   walk: 'Mission : marcher. Dehors ou sur place, mais sans t’arrêter.', meals: 'Mission : manger ton plan. Un guerrier affamé ne sert à rien.', water: 'Mission : boire. Une gorgée maintenant, pas ce soir.',
+  posture: 'Mission : te redresser. Trois pauses d’une minute, dans la journée.',
   sleep: 'Mission : dormir. La discipline continue quand la lumière s’éteint.', weigh: 'Mission : te peser. Un chiffre, pas un jugement.', penalty: 'Mission : payer hier. Quinze minutes, sans discuter.',
 }
 const BEFORE: Record<'day' | 'gate' | 'forge', Lines> = {
@@ -54,13 +56,20 @@ export function brief(s: State, date: string) {
   const d = s.days[date]; if (s.met === date || !d || d.status !== 'open') return
   s.met = date; const w = mentorOf(s, date)
   s.msgs = s.msgs.filter((x) => !/^Ton instructeur du jour/.test(x.title))
-  say(s, 'mentor', m('Ton instructeur du jour : {0}', MENTORS[w].name), pick(HELLO, w, date), ...(isLimited(s.profile!) ? ['Tant que le médecin n’a pas parlé, tu y vas doucement. C’est un ordre.'] : []), m('Tes missions : {0}.', d.quests.filter((q) => q.mandatory).map((q) => q.title)))
+  say(s, 'mentor', m('Ton instructeur du jour : {0}', MENTORS[w].name), pick(HELLO, w, date), ...(isLimited(s.profile!) ? ['Tant que le médecin n’a pas parlé, tu y vas doucement. C’est un ordre.'] : []), m('Priorité du jour : {0}. Je surveille aussi les deux autres.', nameOf(focusOf(s, date), s.profile!)), m('Tes missions : {0}.', d.quests.filter((q) => q.mandatory).map((q) => q.title)))
   s.msgs.at(-1)!.who = w
 }
 /** Mot du maître après une quête. Bref et sans fenêtre, sauf quand la journée est finie. */
-export function verdict(s: State, date: string, full: boolean) {
+export function verdict(s: State, date: string, full: boolean, shots?: Shot[]) {
   const w = mentorOf(s, date); s.msgs = s.msgs.filter((x) => x.tone !== 'toast')
-  say(s, full ? 'mentor' : 'toast', full ? m('Le mot de {0}', MENTORS[w].name) : MENTORS[w].name, pick(AFTER, w, date + s.xp), meet(s, date, w)); s.msgs.at(-1)!.who = w
+  say(s, full ? 'mentor' : 'toast', full ? m('Le mot de {0}', MENTORS[w].name) : MENTORS[w].name, pick(AFTER, w, date + s.xp), meet(s, date, w)); Object.assign(s.msgs.at(-1)!, { who: w, shots })
+}
+/** Jour 31 passé : le maître réclame la photo, une seule fois. */
+export function askPhoto(s: State, date: string) {
+  if (!s.profile || !evalDue(s, date) || s.asked === s.evals.length) return
+  s.asked = s.evals.length; const w = mentorOf(s, date)
+  say(s, 'mentor', m('Mois {0} terminé', s.evals.length), 'Trente et un jours. Maintenant, montre-moi.', isGentle(s.profile) ? 'Fais tes tests. La photo est facultative, et je ne la noterai pas.' : 'Donne-moi ta photo, ta taille, ton poids et tes tests. Je compare avec le mois d’avant.', 'Ensuite, on passe au mois suivant.')
+  Object.assign(s.msgs.at(-1)!, { who: w, photo: true })
 }
 export const orderOf = (q: Quest) => ORDER[q.kind]
 
@@ -98,15 +107,15 @@ export const CHAPTERS = ['Le premier feu', 'La porte ouverte', 'Le métal chaud'
 export const lead = (i: number): MentorId => (i % 2 ? 'sevrin' : 'brakka')
 /** Objectifs cumulés : un retard se rattrape. Sans accord médical, seules les journées comptent. */
 export function chapter(s: State, i: number) {
-  const n = i + 1, T = totals(s), all: [string, number, number][] = [['Journées validées', T.days, 20 * n]]
+  const n = i + 1, T = totals(s), all: [string, number, number][] = [['Journées validées', T.days, 20 * n], ['Bilans du mois', s.evals.length - 1, n]]
   if (!isLimited(s.profile!) && !isBlocked(s.profile!)) all.push(['Portes franchies', T.gates, 2 * n], ['Épreuves de la Forge', s.forge.wins, 2 * n])
   return all
 }
-export const opensOn = (s: State, i: number) => addDays(s.start, i * 30)
+export const opensOn = (s: State, i: number) => addDays(s.start, i * MONTH)
 export function checkRoad(s: State, today: string) {
   if (!s.profile || !s.start) return
   let won = 0
-  while (s.road < 12 && opensOn(s, s.road) <= today && (s.road < 11 || diff(s.start, today) >= 364) && chapter(s, s.road).every(([, v, g]) => v >= g)) { s.road++; won++; s.gold += 100 }
+  while (s.road < 12 && opensOn(s, s.road) <= today && (s.road < 11 || diff(s.start, today) >= YEAR - 1) && chapter(s, s.road).every(([, v, g]) => v >= g)) { s.road++; won++; s.gold += 100 }
   if (!won) return
   if (s.road === 12) {
     if (!s.titles.includes('Accompli')) s.titles.push('Accompli')
