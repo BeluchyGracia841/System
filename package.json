@@ -15,8 +15,8 @@
   },
   "dependencies": {
     "@echogarden/espeak-ng-emscripten": "^0.3.5",
-    "@fontsource/barlow": "^6.0.1",
-    "@fontsource/chakra-petch": "^6.0.1",
+    "@fontsource/sofia-sans": "^6.0.0",
+    "@fontsource/sofia-sans-extra-condensed": "^6.0.0",
     "@mediapipe/tasks-vision": "^1.5.0",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",

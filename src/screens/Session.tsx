@@ -77,6 +77,7 @@ export default function Session({ s, fight, onClose, onWin }: { s: State; fight:
     <div className="ses-p">
       <p className="tag"><span>{mode === 'rest' ? 'Repos. Ensuite :' : PH[st.b.phase]}</span> · {m('série {0} / {1}', st.set + 1, st.b.sets)}</p>
       <h1>{ex.name}</h1>
+      {mode !== 'ready' && <Bar v={el} max={need || 1} label="Avancement" />}
       {mode === 'ready' && <><p className="target">{st.b.time ? `${st.b.reps} s` : m('{0} répétitions', st.b.reps)}{!st.b.time && <small> · {m('{0} s chacune', ex.tempo)}</small>}</p><ul className="cues">{ex.cues.map((c) => <li key={c}>{c}</li>)}</ul><p className="note"><b>À éviter :</b> <span>{ex.avoid}</span></p><p className="note"><b>Plus facile :</b> <span>{ex.easier}</span></p></>}
       {mode === 'work' && <><p className="timer" role="timer">{st.b.time ? left : rep}<small>{st.b.time ? 's' : ` / ${st.b.reps}`}</small></p>{!st.b.time && <p className="note">{m('Reste {0} s. Suis le rythme de ton personnage.', left)}</p>}</>}
       {mode === 'rest' && <p className="timer rest" role="timer">{left}<small>s</small></p>}

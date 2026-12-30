@@ -78,7 +78,7 @@ export default function Onboarding({ onCancel }: { onCancel: () => void }) {
         {p.health.includes('poitrine') && !p.medicalOk && <p className="err">Avec ce symptôme, consulte avant tout effort. Jusque-là, seulement marche douce et mobilité.</p>}
       </>}
       {step === 2 && <>
-        <div className="goals">{(Object.keys(GOALS) as Goal[]).map((g) => <button key={g} type="button" className={`goal ${p.goal === g ? 'on' : ''}`} aria-pressed={p.goal === g} onClick={() => set({ goal: g })}><Body shape={GOALS[g].shape[p.sex]} sex={p.sex} color="#4fb4ff" label={GOALS[g].name} /><b>{GOALS[g].name}</b><span>{GOALS[g].text}</span></button>)}</div>
+        <div className="goals">{(Object.keys(GOALS) as Goal[]).map((g) => <button key={g} type="button" className={`goal ${p.goal === g ? 'on' : ''}`} aria-pressed={p.goal === g} onClick={() => set({ goal: g })}><Body shape={GOALS[g].shape[p.sex]} sex={p.sex} color="#7fb0ff" label={GOALS[g].name} /><b>{GOALS[g].name}</b><span>{GOALS[g].text}</span></button>)}</div>
         {!gentle && <><h3>Une photo du corps que tu vises, si tu en as une</h3><PhotoInput label="Photo objectif, de face" preview={goalPic} onPhoto={goalPhoto} /><p className="note" aria-live="polite">{goalMsg || 'Le Système en tire des proportions. L’ossature, la taille et la génétique ne se copient pas.'}</p></>}
         <Field label="Pourquoi tu le fais" hint="Le coach te le rappellera les mauvais jours."><input value={p.why} maxLength={90} onChange={(x) => set({ why: x.target.value })} /></Field>
       </>}
@@ -97,7 +97,7 @@ export default function Onboarding({ onCancel }: { onCancel: () => void }) {
       </>}
       {step === 7 && <div className="contract">
         {!gentle ? <>
-          <div className="vs"><figure><Body shape={scan.shape ?? guessShape(p, p.weight)} sex={p.sex} color="#8fa3c4" label="Silhouette actuelle estimée" /><figcaption>Aujourd’hui</figcaption></figure><figure><Body shape={p.goalShape ?? GOALS[p.goal].shape[p.sex]} sex={p.sex} color="#4fb4ff" label="Silhouette visée" /><figcaption>Cible</figcaption></figure></div>
+          <div className="vs"><figure><Body shape={scan.shape ?? guessShape(p, p.weight)} sex={p.sex} color="#8fa3c4" label="Silhouette actuelle estimée" /><figcaption>Aujourd’hui</figcaption></figure><figure><Body shape={p.goalShape ?? GOALS[p.goal].shape[p.sex]} sex={p.sex} color="#7fb0ff" label="Silhouette visée" /><figcaption>Cible</figcaption></figure></div>
           {aim(p, p.weight) === 'perte' && <><p>{pr[12].fast === pr[12].slow ? m('Dans 12 mois, avec un plan suivi : environ {0} kg.', pr[12].fast) : m('Dans 12 mois, avec un plan suivi : entre {0} et {1} kg.', pr[12].fast, pr[12].slow)}</p><p>{m('Poids de santé pour {0} cm : {1} à {2} kg.', p.height, range!.min, range!.max)}</p>{pr[12].slow > range!.max && <p>La cible complète peut demander plus d’un an.</p>}</>}
           {aim(p, p.weight) === 'prise' && <p>{pr[12].slow === pr[12].fast ? m('Dans 12 mois, avec un plan suivi : environ {0} kg.', pr[12].slow) : m('Dans 12 mois, avec un plan suivi : entre {0} et {1} kg.', pr[12].slow, pr[12].fast)}</p>}
           {bmi(p.weight, p.height) >= 30 && <p className="note">Aucun saut au programme pour l’instant : tes genoux doivent tenir toute l’année.</p>}

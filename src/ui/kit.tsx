@@ -6,12 +6,14 @@ import { getTheme, isLight, setTheme } from '../lib/theme'
 import type { HairStyle, Sex, Shape, State } from '../engine/types'
 import { getPhoto, shrink } from '../lib/photos'
 
-export const AURAS: Record<string, { name: string; color: string; ink: string; price: number }> = {
-  azur: { name: 'Azur', color: '#4fb4ff', ink: '#0b62bd', price: 0 }, jade: { name: 'Jade', color: '#3ddc97', ink: '#087448', price: 400 }, rubis: { name: 'Rubis', color: '#ff5d73', ink: '#c21f3a', price: 700 },
-  ombre: { name: 'Ombre', color: '#a78bfa', ink: '#6237d0', price: 1200 }, solaire: { name: 'Solaire', color: '#ffc24b', ink: '#8a5200', price: 2500 },
+export const AURAS: Record<string, { name: string; color: string; ink: string; kit: string; price: number }> = {
+  azur: { name: 'Azur', color: '#7fb0ff', ink: '#1549d8', kit: '#1549d8', price: 0 }, jade: { name: 'Jade', color: '#4fd69a', ink: '#0b7a4f', kit: '#0b7a4f', price: 400 }, rubis: { name: 'Rubis', color: '#ff7d86', ink: '#c01f35', kit: '#c01f35', price: 700 },
+  ombre: { name: 'Ombre', color: '#b79bff', ink: '#5b33c9', kit: '#5b33c9', price: 1200 }, solaire: { name: 'Solaire', color: '#ffc94d', ink: '#8a5200', kit: '#b04a00', price: 2500 },
 }
 export const auraColor = (s: State) => AURAS[s.aura]?.color ?? AURAS.azur.color
 
+/** Couleur du maillot : aplat sous texte blanc. */
+export const auraKit = (s: State) => (AURAS[s.aura] ?? AURAS.azur).kit
 /** Version foncée de l'aura, lisible sur fond clair. */
 export const auraInk = (s: State) => (AURAS[s.aura] ?? AURAS.azur).ink
 

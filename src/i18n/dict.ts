@@ -1525,4 +1525,6 @@ export const DICT: Record<string, [string, string, string]> = {
   "Valide quelques séances : tes progrès s’afficheront ici.": ["Complete a few workouts: your progress will show here.","Completa algunas sesiones: tu progreso aparecerá aquí.","Valide kèk seyans: pwogrè ou ap parèt isit la."],
   "Automatique": ["Automatic","Automática","Otomatik"],
   "La 3D n’a pas pu se charger. Rouvre l’app dans un instant.": ["The 3D could not load. Reopen the app in a moment.","El 3D no pudo cargarse. Vuelve a abrir la app en un momento.","3D a pa t ka chaje. Relouvri app la nan yon ti moman."],
+  "Lancer la séance": ["Start workout","Empezar sesión","Kòmanse seyans lan"],
+  "Avancement": ["Progress","Progreso","Pwogrè"],
 }

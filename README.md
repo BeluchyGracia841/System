@@ -36,7 +36,7 @@ npm run dev
 - `src/engine/avatar.ts` : formes par rang, humeur, souvenirs et paroles. Les souvenirs viennent de l'historique, rien n'est inventé.
 - `src/engine/feats.ts` : hauts faits, rapport du lundi, lettres au futur toi.
 - `src/three/human.ts` : tenues (`GEAR`), coiffures, cape, couronne.
-- Couleurs claires et sombres : variables en tête du bloc « v2 » de `src/styles.css`.
+- Couleurs, polices et formes : variables en tête de `src/styles.css`. `--sys` est la couleur d’action (aura), `--kit` l’aplat de maillot, `--p` la couleur d’un pilier.
 
 ## Traduire
 

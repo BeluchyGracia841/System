@@ -1,5 +1,5 @@
 import { load3d } from '../three/load'
-import { Check, Clock, Minus, Play, Plus, ShieldAlert, Flame, Zap } from 'lucide-react'
+import { Check, Clock, Droplets, Dumbbell, Flame, Footprints, Minus, Moon, MoveVertical, PersonStanding, Play, Plus, Scale, ShieldAlert, TriangleAlert, Utensils, Zap } from 'lucide-react'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { currentWeight, isLimited } from '../engine/body'
 import { coachLine } from '../engine/coach'
@@ -22,6 +22,7 @@ import { auraColor, Bar, Body, Modal, Panel } from '../ui/kit'
 const Viewer = lazy(load3d)
 const n1 = (x: number) => x.toLocaleString(locale(), { maximumFractionDigits: 2 })
 
+const ICON = { training: Dumbbell, mobility: PersonStanding, walk: Footprints, meals: Utensils, water: Droplets, sleep: Moon, weigh: Scale, penalty: TriangleAlert, posture: MoveVertical }
 function Countdown() {
   const [, f] = useState(0)
   useEffect(() => { const i = setInterval(() => f((x) => x + 1), 1000); return () => clearInterval(i) }, [])
@@ -51,6 +52,7 @@ export default function Today({ s, onSession, onUrgent, onTab }: { s: State; onS
   const late = open && d.status === 'open' && hr >= 20, bad = isBad(s, t)
   const whisper = useMemo(() => (bad ? talk('missed', s, t).slice(0, 3) : late ? talk('late', s, t) : null), [bad, late, t]) // eslint-disable-line
   const who = mentorOf(s, t), todo = d.quests.find((q) => q.mandatory && !questDone(q))
+  const main = d.quests.find((q) => q.id === 'training')
   const man = d.quests.filter((q) => q.mandatory), done = man.filter(questDone).length, limited = isLimited(p)
   const w = Number(kg.replace(',', '.'))
   return <div className="cols">
@@ -58,7 +60,8 @@ export default function Today({ s, onSession, onUrgent, onTab }: { s: State; onS
       <section className="hero">
         <div className="hero-t"><p className="tag">{fmt(t, { weekday: 'long', day: 'numeric', month: 'long' })} · {m('Mois {0} · Jour {1} sur 31', Math.min(12, s.evals.length), monthDay(s, t))}</p><h1>{coachLine(s, d, new Date().getHours())}</h1>
           <div className="hero-m"><span><Clock /><Countdown /></span><span><Flame /><b>{m('{0} j', s.streak)}</b></span><span><Zap /><b>{power(s).toLocaleString(locale())}</b></span></div></div>
-        <div className="hero-fig"><Suspense fallback={null}><Viewer exercise={moodOf(s, t)} accent={color} label="Ton avatar" shape={shapeOf(s)} /></Suspense><button className="btn ghost sm" onClick={() => onTab('avatar')}>Lui parler</button></div>
+        <div className="hero-fig"><Suspense fallback={null}><Viewer exercise={moodOf(s, t)} accent={color} label="Ton avatar" shape={shapeOf(s)} /></Suspense></div>
+        <div className="hero-a">{open && main && !questDone(main) && <button className="btn go" onClick={onSession}><Play /><span>Lancer la séance</span><small>{m('{0} min', workoutMinutes(d.workout))}</small></button>}<button className="btn" onClick={() => onTab('avatar')}>Lui parler</button></div>
       </section>
       {evalDue(s, t) && <Panel tone="gold" title="Bilan du mois exigé"><p>Les 31 jours sont passés. Ton maître attend ta photo et tes mesures.</p><button className="btn" onClick={() => onTab('evolution')}>Passer le bilan</button></Panel>}
       {whisper && <Panel title="Ton avatar te parle"><Talk s={s} lines={whisper} auto={false} /></Panel>}
@@ -67,6 +70,7 @@ export default function Today({ s, onSession, onUrgent, onTab }: { s: State; onS
       {open && <Pillars s={s} />}
       <Panel title="Quêtes du jour" side={<b>{done} / {man.length}</b>}>
         <ul className="quests">{d.quests.map((q) => <li key={q.id} className={`${q.kind === 'penalty' ? 'pen' : ''} ${questDone(q) ? 'done' : ''}`}>
+          <span className="q-i" aria-hidden="true">{((I) => <I />)(ICON[q.kind])}</span>
           <div className="q-t"><b>{q.title}</b>{!q.mandatory && <i>bonus</i>}<span className="xp">+{q.xp} XP</span></div>
           <p>{q.kind === 'training' ? m('{0} min. {1}', workoutMinutes(d.workout), q.detail) : q.detail}</p>
           <div className="q-b"><Bar v={q.cur} max={q.target} label={q.title} tone={q.kind === 'penalty' ? 'bad' : ''} /><span>{n1(q.cur)} / {n1(q.target)} <span>{q.unit}</span></span></div>

@@ -24,7 +24,7 @@ export function music(on: Beat | null) {
   if (!on) { clearInterval(id); id = 0; if (c) void c.close(); c = undefined; return }
   mode = on; if (c) return
   try {
-    c = new AudioContext(); out = c.createGain(); out.gain.value = 0; out.connect(c.destination); void c.resume()
+    c = new AudioContext(); out = c.createGain(); out.gain.value = 0; out.connect(c.destination); c.resume().catch(() => {})
     noise = c.createBuffer(1, 4410, 44100); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
     step = 0; next = 0; id = window.setInterval(schedule, 100)
   } catch { c = undefined }

@@ -8,7 +8,7 @@ export default function Start({ onStart, onImport }: { onStart: () => void; onIm
   const [ask, setAsk] = useState(false)
   return <main className="start">
     <div className="start-l"><LangPicker /><ThemeToggle /></div>
-    <div className="start-fig"><Suspense fallback={null}><Viewer accent="#4fb4ff" label="Joueur" spin sex="h" /></Suspense></div>
+    <div className="start-fig"><Suspense fallback={null}><Viewer accent="#7fb0ff" label="Joueur" spin sex="h" /></Suspense></div>
     <div className="start-t">
       {!ask ? <><h1>Le plus faible peut devenir le plus fort.</h1>
         <p className="lead">Un an d’épreuves. Des portes à vaincre, une armée à lever, un corps à transformer. Le Système ne te lâchera pas.</p>

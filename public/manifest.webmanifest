@@ -1,6 +1,6 @@
 {
   "name": "Éveil · Le Système", "short_name": "Éveil", "lang": "fr", "start_url": "/", "display": "standalone",
-  "orientation": "portrait", "background_color": "#060a14", "theme_color": "#060a14",
+  "orientation": "portrait", "background_color": "#0f1317", "theme_color": "#0f1317",
   "description": "Quêtes quotidiennes, exercices 3D, nutrition et bilans mensuels.",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

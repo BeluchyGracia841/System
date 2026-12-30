@@ -7,7 +7,7 @@ import type { Block, Day, Pillar, Profile, Quest, State } from './types'
 export const MONTH = 31
 export const YEAR = MONTH * 12
 export const PILLARS: Pillar[] = ['hauteur', 'perte', 'muscle']
-export const TINT: Record<Pillar, string> = { hauteur: '#5cc8ff', perte: '#ff9a5c', muscle: '#b79bff' }
+export const TINT: Record<Pillar, string> = { hauteur: '#12b3a6', perte: '#ff7a33', muscle: '#a07bff' }
 /** Mineur, grossesse ou trouble alimentaire : on parle de souffle, jamais de poids. */
 export const nameOf = (x: Pillar, p: Profile) => (x === 'hauteur' ? 'Hauteur' : x === 'muscle' ? 'Musculation' : isGentle(p) ? 'Souffle' : 'Perte de poids')
 export const pillarOf = (b: Block): Pillar => { const k = EX[b.ex].pattern; return k === 'posture' || k === 'mobilite' ? 'hauteur' : k === 'cardio' ? 'perte' : 'muscle' }
